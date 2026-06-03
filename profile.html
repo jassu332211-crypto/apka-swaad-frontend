@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Profile & Rewards — अपका स्वाद</title>
+  <link rel="stylesheet" href="shared.css"/>
+  <style>
+    .profile-wrap { max-width:1100px; margin:0 auto; padding:40px 6% 80px; }
+
+    /* ── Profile header ─────────────────────────────────── */
+    .profile-hero {
+      display:grid; grid-template-columns:auto 1fr auto; gap:24px; align-items:center;
+      padding:32px; background:var(--card); border:1px solid var(--border);
+      border-radius:24px; margin-bottom:32px;
+    }
+    @media(max-width:640px){ .profile-hero{grid-template-columns:1fr;text-align:center} }
+    .avatar-wrap { position:relative; }
+    .avatar-circle {
+      width:88px; height:88px; border-radius:50%;
+      background:linear-gradient(135deg,var(--saffron),var(--gold));
+      display:flex; align-items:center; justify-content:center;
+      font-size:2.4rem; border:3px solid rgba(255,215,0,.35);
+      box-shadow:0 8px 32px rgba(255,107,53,.35);
+    }
+    .tier-badge {
+      position:absolute; bottom:-4px; right:-4px; padding:3px 8px;
+      border-radius:10px; font-size:.6rem; font-weight:800; letter-spacing:1px;
+      text-transform:uppercase; border:2px solid;
+    }
+    .tier-Bronze  { background:rgba(205,127,50,.2); color:#CD7F32; border-color:#CD7F32; }
+    .tier-Silver  { background:rgba(192,192,192,.2); color:#C0C0C0; border-color:#C0C0C0; }
+    .tier-Gold    { background:rgba(255,215,0,.2);   color:#FFD700; border-color:#FFD700; }
+    .tier-Diamond { background:rgba(185,242,255,.2); color:#B9F2FF; border-color:#B9F2FF; }
+
+    .profile-info h2 { font-family:'Playfair Display',serif; font-size:1.6rem; font-weight:900; margin-bottom:4px; }
+    .profile-info p  { color:var(--muted); font-size:.82rem; margin-bottom:12px; }
+    .profile-stats { display:flex; gap:20px; flex-wrap:wrap; }
+    .pstat { text-align:center; }
+    .pstat-num { font-family:'Playfair Display',serif; font-size:1.5rem; font-weight:900; color:var(--gold); }
+    .pstat-label { font-size:.68rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+
+    .logout-btn { padding:10px 20px; background:rgba(244,67,54,.1); border:1px solid rgba(244,67,54,.3); border-radius:10px; color:#EF9A9A; font-size:.8rem; font-weight:600; cursor:pointer; font-family:'Poppins',sans-serif; white-space:nowrap; }
+    .logout-btn:hover { background:rgba(244,67,54,.2); }
+
+    /* ── Tabs ───────────────────────────────────────────── */
+    .profile-tabs { display:flex; gap:0; border-bottom:1px solid var(--border); margin-bottom:32px; overflow-x:auto; }
+    .ptab { padding:14px 24px; border:none; background:none; color:var(--muted); font-size:.85rem; font-weight:600; cursor:pointer; font-family:'Poppins',sans-serif; border-bottom:2px solid transparent; transition:all .2s; white-space:nowrap; margin-bottom:-1px; }
+    .ptab.active { color:var(--saffron); border-bottom-color:var(--saffron); }
+
+    .tab-panel { display:none; }
+    .tab-panel.show { display:block; animation:fadeIn .3s ease; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+    /* ── Points card ────────────────────────────────────── */
+    .points-hero {
+      background:linear-gradient(135deg,rgba(106,27,154,.3),rgba(255,107,53,.2));
+      border:1px solid rgba(106,27,154,.4); border-radius:20px;
+      padding:32px; text-align:center; margin-bottom:28px; position:relative; overflow:hidden;
+    }
+    .points-hero::before {
+      content:''; position:absolute; inset:0;
+      background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(255,215,0,.08),transparent);
+    }
+    .points-num { font-family:'Playfair Display',serif; font-size:4rem; font-weight:900;
+      background:linear-gradient(135deg,var(--gold),var(--saffron)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; position:relative; }
+    .points-label { font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:3px; }
+    .points-next { margin-top:16px; font-size:.78rem; color:rgba(255,248,240,.6); }
+
+    /* Progress bar */
+    .tier-progress { margin:20px 0; }
+    .tier-bar-wrap { height:8px; background:rgba(255,248,240,.08); border-radius:4px; overflow:hidden; margin:8px 0; }
+    .tier-bar { height:100%; border-radius:4px; background:linear-gradient(90deg,var(--saffron),var(--gold)); transition:width 1s ease; }
+    .tier-row { display:flex; justify-content:space-between; font-size:.7rem; color:var(--muted); }
+
+    /* Reward cards grid */
+    .rewards-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:20px; margin-bottom:32px; }
+    .reward-card {
+      background:var(--card); border:1px solid var(--border); border-radius:16px;
+      padding:22px; transition:all .3s; position:relative; overflow:hidden;
+    }
+    .reward-card:hover { transform:translateY(-6px); border-color:rgba(255,215,0,.35); }
+    .reward-card.unlocked { border-color:rgba(255,107,53,.4); }
+    .reward-card.locked   { opacity:.6; }
+    .reward-icon { font-size:2rem; margin-bottom:12px; }
+    .reward-name { font-weight:700; font-size:.95rem; margin-bottom:4px; }
+    .reward-value { font-size:.8rem; color:var(--gold); font-weight:700; margin-bottom:10px; }
+    .reward-pts  { font-size:.72rem; color:var(--muted); margin-bottom:14px; }
+    .redeem-btn {
+      width:100%; padding:10px; border-radius:10px; border:none;
+      background:linear-gradient(135deg,var(--saffron),#FF3D00);
+      color:white; font-weight:700; font-size:.82rem; cursor:pointer;
+      font-family:'Poppins',sans-serif; transition:transform .2s, opacity .2s;
+    }
+    .redeem-btn:disabled { opacity:.4; cursor:not-allowed; }
+    .redeem-btn:not(:disabled):hover { transform:scale(1.03); }
+    .lock-icon { position:absolute; top:14px; right:14px; font-size:1.1rem; opacity:.4; }
+
+    /* History table */
+    .history-table { width:100%; border-collapse:collapse; }
+    .history-table th { text-align:left; padding:10px 14px; font-size:.7rem; text-transform:uppercase; letter-spacing:2px; color:var(--muted); border-bottom:1px solid var(--border); }
+    .history-table td { padding:14px; font-size:.82rem; border-bottom:1px solid rgba(255,248,240,.04); }
+    .history-table tr:hover td { background:rgba(255,248,240,.02); }
+    .earned  { color:#81C784; font-weight:700; }
+    .used    { color:#EF9A9A; font-weight:700; }
+    .neutral { color:var(--muted); }
+
+    /* ── Orders tab ─────────────────────────────────────── */
+    .orders-list { display:flex; flex-direction:column; gap:16px; }
+    .order-card {
+      background:var(--card); border:1px solid var(--border); border-radius:16px;
+      padding:20px; display:grid; grid-template-columns:1fr auto; gap:16px; align-items:center;
+      transition:all .2s;
+    }
+    .order-card:hover { border-color:rgba(255,107,53,.3); }
+    .order-card-num  { font-weight:700; font-size:.9rem; margin-bottom:4px; color:var(--gold); }
+    .order-card-items{ font-size:.8rem; color:rgba(255,248,240,.65); margin-bottom:6px; }
+    .order-card-date { font-size:.72rem; color:var(--muted); }
+    .order-status-badge {
+      padding:5px 12px; border-radius:20px; font-size:.7rem; font-weight:700;
+      text-transform:uppercase; letter-spacing:.5px; text-align:center;
+    }
+    .status-delivered  { background:rgba(76,175,80,.15); color:#81C784; }
+    .status-on-way     { background:rgba(255,107,53,.15); color:var(--saffron); }
+    .status-preparing  { background:rgba(255,215,0,.15);  color:var(--gold); }
+    .status-cancelled  { background:rgba(244,67,54,.15);  color:#EF9A9A; }
+    .order-card-total  { font-weight:800; font-size:.95rem; margin-top:6px; }
+    .reorder-btn { padding:7px 16px; background:rgba(255,107,53,.15); border:1px solid rgba(255,107,53,.3); border-radius:10px; color:var(--saffron); font-size:.75rem; font-weight:700; cursor:pointer; font-family:'Poppins',sans-serif; margin-top:8px; }
+
+    /* ── Settings tab ───────────────────────────────────── */
+    .settings-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+    @media(max-width:640px){ .settings-grid{grid-template-columns:1fr} }
+    .settings-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; }
+    .settings-card h4 { font-size:.8rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:16px; }
+
+    /* Reward success overlay */
+    .reward-overlay {
+      position:fixed; inset:0; background:rgba(0,0,0,.88); z-index:5000;
+      display:none; align-items:center; justify-content:center; backdrop-filter:blur(12px);
+    }
+    .reward-overlay.show { display:flex; }
+    .reward-pop {
+      background:rgba(26,10,0,.98); border:1px solid rgba(255,215,0,.35); border-radius:24px;
+      padding:44px 36px; text-align:center; max-width:380px; width:90%;
+      animation:popIn .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes popIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+    .reward-pop-icon  { font-size:4rem; margin-bottom:12px; animation:bounce .8s infinite alternate; }
+    @keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+    .reward-code { font-family:monospace; font-size:1.6rem; font-weight:900; color:var(--gold); letter-spacing:4px; background:rgba(255,215,0,.1); padding:12px 24px; border-radius:10px; margin:16px 0; }
+    .reward-pop p { color:var(--muted); font-size:.85rem; line-height:1.7; margin-bottom:20px; }
+  </style>
+</head>
+<body class="page-wrap">
+  <!-- Reward Success Overlay -->
+  <div class="reward-overlay" id="rewardOverlay">
+    <div class="reward-pop">
+      <div class="reward-pop-icon" id="rewardPopIcon">🎁</div>
+      <h3 style="font-family:'Playfair Display',serif;font-size:1.4rem;margin-bottom:8px" id="rewardPopTitle">Reward Unlocked!</h3>
+      <div class="reward-code" id="rewardPopCode">ABC12345</div>
+      <p id="rewardPopDesc">Your reward has been activated. Valid for 30 days.</p>
+      <button class="btn-primary" onclick="document.getElementById('rewardOverlay').classList.remove('show')" style="width:100%">Awesome! 🎉</button>
+    </div>
+  </div>
+
+  <div class="profile-wrap">
+    <!-- Profile Hero -->
+    <div class="profile-hero reveal" id="profileHero">
+      <div class="avatar-wrap">
+        <div class="avatar-circle" id="avatarEl">👤</div>
+        <span class="tier-badge tier-Bronze" id="tierBadge">Bronze</span>
+      </div>
+      <div class="profile-info">
+        <h2 id="profileName">Loading...</h2>
+        <p id="profileEmail">...</p>
+        <div class="profile-stats">
+          <div class="pstat"><div class="pstat-num" id="statOrders">0</div><div class="pstat-label">Orders</div></div>
+          <div class="pstat"><div class="pstat-num" id="statPoints">0</div><div class="pstat-label">Points</div></div>
+          <div class="pstat"><div class="pstat-num" id="statSpent">₹0</div><div class="pstat-label">Spent</div></div>
+          <div class="pstat"><div class="pstat-num" id="statStreak">0🔥</div><div class="pstat-label">Day Streak</div></div>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="Auth.logout()">Logout</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="profile-tabs">
+      <button class="ptab active" onclick="switchTab('rewards',this)">💎 Rewards</button>
+      <button class="ptab"        onclick="switchTab('orders',this)">📦 My Orders</button>
+      <button class="ptab"        onclick="switchTab('history',this)">📊 Points History</button>
+      <button class="ptab"        onclick="switchTab('settings',this)">⚙️ Settings</button>
+    </div>
+
+    <!-- Rewards Tab -->
+    <div class="tab-panel show" id="tab-rewards">
+      <!-- Points hero -->
+      <div class="points-hero reveal">
+        <div class="points-label">Your Loyalty Points</div>
+        <div class="points-num" id="bigPoints">0</div>
+        <div class="points-label">points</div>
+        <div class="points-next" id="pointsNext">Loading...</div>
+        <div class="tier-progress">
+          <div class="tier-row"><span id="tierCurrent">Bronze</span><span id="tierNext">Silver (1000 pts)</span></div>
+          <div class="tier-bar-wrap"><div class="tier-bar" id="tierBar" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="section-label">Available Rewards</div>
+      <div class="rewards-grid" id="rewardsGrid">
+        <!-- Skeleton -->
+        ${Array.from({length:6},()=>`<div class="reward-card"><div class="skeleton" style="height:32px;margin-bottom:12px"></div><div class="skeleton" style="height:14px;margin-bottom:8px"></div><div class="skeleton" style="height:36px"></div></div>`).join('')}
+      </div>
+
+      <!-- 3D Reward box -->
+      <div class="section-label">Spin & Win</div>
+      <div style="text-align:center;padding:40px;background:var(--card);border:1px solid var(--border);border-radius:20px">
+        <div id="rewardBox3D" style="width:140px;height:140px;margin:0 auto 20px;perspective:600px;cursor:pointer" onclick="spinBox()" title="Click to spin!">
+          <div id="boxInner" style="width:100%;height:100%;position:relative;transform-style:preserve-3d;animation:spinBox3 4s linear infinite">
+            <div style="position:absolute;inset:0;background:linear-gradient(135deg,#6A1B9A,#9C27B0);border-radius:16px;border:2px solid rgba(255,215,0,.3);display:flex;align-items:center;justify-content:center;font-size:3rem;backface-visibility:hidden">🎁</div>
+          </div>
+        </div>
+        <style>@keyframes spinBox3{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}</style>
+        <p style="color:var(--muted);font-size:.82rem">Spin the box every day for bonus points!</p>
+        <button class="btn-primary" style="margin-top:12px" onclick="spinBox()">Spin Now! 🎰</button>
+      </div>
+    </div>
+
+    <!-- Orders Tab -->
+    <div class="tab-panel" id="tab-orders">
+      <div class="orders-list" id="ordersList">
+        <div style="text-align:center;padding:40px;color:var(--muted)">Loading orders...</div>
+      </div>
+    </div>
+
+    <!-- History Tab -->
+    <div class="tab-panel" id="tab-history">
+      <div style="overflow-x:auto">
+        <table class="history-table">
+          <thead><tr><th>Order</th><th>Date</th><th>Earned</th><th>Used</th><th>Total Spent</th></tr></thead>
+          <tbody id="historyBody"><tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Settings Tab -->
+    <div class="tab-panel" id="tab-settings">
+      <div class="settings-grid">
+        <div class="settings-card">
+          <h4>Personal Info</h4>
+          <div style="margin-bottom:16px"><label class="as-label">Full Name</label><input class="as-input" id="sName" type="text" placeholder="Your name"/></div>
+          <div style="margin-bottom:16px"><label class="as-label">Email</label><input class="as-input" id="sEmail" type="email" placeholder="email@example.com"/></div>
+          <div style="margin-bottom:20px"><label class="as-label">Phone</label><input class="as-input" id="sPhone" type="text" placeholder="+91XXXXXXXXXX" disabled/></div>
+          <button class="btn-primary" onclick="saveProfile()" style="padding:12px 28px;font-size:.85rem">Save Changes</button>
+        </div>
+        <div class="settings-card">
+          <h4>Food Preferences</h4>
+          <div style="margin-bottom:16px">
+            <label class="as-label">Dietary</label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+              ${['Veg','Non-Veg','Vegan','Jain','Halal'].map(d=>`<button class="filter-chip" data-diet="${d}" onclick="toggleDiet(this)">${d}</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <label class="as-label">Notifications</label>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
+              ${['Order Updates','Festival Offers','Loyalty Rewards'].map(n=>`
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-size:.85rem">${n}</span>
+                  <div class="toggle-switch on" onclick="this.classList.toggle('on')"><div class="toggle-knob"></div></div>
+                </div>`).join('')}
+              <style>.toggle-switch{width:40px;height:22px;border-radius:11px;background:var(--border);position:relative;cursor:pointer;transition:background .2s}.toggle-switch.on{background:linear-gradient(135deg,var(--saffron),#FF3D00)}.toggle-knob{position:absolute;width:18px;height:18px;border-radius:50%;background:white;top:2px;left:2px;transition:left .2s}.toggle-switch.on .toggle-knob{left:20px}</style>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    const REWARDS_DATA = [
+      {id:'netflix',    icon:'🎬',name:'Netflix 1 Month',    value:'₹199 value', pts:5000},
+      {id:'amazonPrime',icon:'📦',name:'Amazon Prime 3 Months',value:'₹459 value',pts:3000},
+      {id:'spotify',    icon:'🎵',name:'Spotify Premium',    value:'₹119 value', pts:2000},
+      {id:'movieTicket',icon:'🎟️',name:'Movie Ticket',       value:'₹250 value', pts:1000},
+      {id:'freeDelivery',icon:'🛵',name:'10 Free Deliveries', value:'₹200 value', pts:200},
+      {id:'discount50', icon:'💰',name:'₹50 Off Next Order',  value:'₹50 value',  pts:500},
+    ]
+
+    let userPoints = 0
+    let userData   = null
+
+    async function loadDashboard() {
+      // Try API, fallback to local user
+      const user = Auth.user
+      if (!user) { window.location.href='login.html'; return }
+
+      userData = user
+      document.getElementById('profileName').textContent  = user.name || 'Food Lover'
+      document.getElementById('profileEmail').textContent = user.email || ''
+      document.getElementById('avatarEl').textContent     = (user.name||'F')[0].toUpperCase()
+      document.getElementById('sName').value  = user.name  || ''
+      document.getElementById('sEmail').value = user.email || ''
+      document.getElementById('sPhone').value = user.phone || ''
+
+      try {
+        const res = await api.get('/api/loyalty/dashboard')
+        const d   = res.data
+        userPoints = d.points
+
+        document.getElementById('bigPoints').textContent  = d.points.toLocaleString()
+        document.getElementById('statOrders').textContent = d.totalOrders
+        document.getElementById('statPoints').textContent = d.points.toLocaleString()
+        document.getElementById('statSpent').textContent  = fmt(d.totalSpent)
+        document.getElementById('statStreak').textContent = (d.consecutiveDays||0) + '🔥'
+
+        // Tier
+        const tier = d.tier || 'Bronze'
+        document.getElementById('tierBadge').className  = `tier-badge tier-${tier}`
+        document.getElementById('tierBadge').textContent = tier
+        document.getElementById('tierCurrent').textContent = tier
+        const next = d.nextTierPoints
+        const progress = next ? Math.min(100,(d.points/(next))*100) : 100
+        document.getElementById('tierBar').style.width   = progress + '%'
+        document.getElementById('tierNext').textContent  = next ? `Next: ${d.pointsToNext} pts to ${tier==='Bronze'?'Silver':tier==='Silver'?'Gold':'Diamond'}` : '🏆 Max Tier!'
+        document.getElementById('pointsNext').textContent = next ? `${d.pointsToNext} more points to unlock ${tier==='Bronze'?'Silver':tier==='Silver'?'Gold':'Diamond'} tier` : '🏆 You are at the highest tier!'
+
+        renderRewards()
+      } catch {
+        // Offline mode
+        userPoints = user.loyaltyPoints || 0
+        document.getElementById('bigPoints').textContent  = userPoints
+        document.getElementById('statOrders').textContent = user.totalOrders || 0
+        document.getElementById('statPoints').textContent = userPoints
+        document.getElementById('statSpent').textContent  = fmt(user.totalSpent || 0)
+        renderRewards()
+      }
+    }
+
+    function renderRewards() {
+      document.getElementById('rewardsGrid').innerHTML = REWARDS_DATA.map(r => {
+        const can = userPoints >= r.pts
+        return `
+          <div class="reward-card ${can?'unlocked':'locked'}">
+            ${!can ? '<span class="lock-icon">🔒</span>' : ''}
+            <div class="reward-icon">${r.icon}</div>
+            <div class="reward-name">${r.name}</div>
+            <div class="reward-value">${r.value}</div>
+            <div class="reward-pts">${r.pts.toLocaleString()} points needed</div>
+            <button class="redeem-btn" onclick="redeemReward('${r.id}','${r.icon}','${r.name}')" ${!can?'disabled':''}>
+              ${can ? 'Redeem Now 🎁' : `Need ${(r.pts-userPoints).toLocaleString()} more pts`}
+            </button>
+          </div>`
+      }).join('')
+    }
+
+    async function redeemReward(id, icon, name) {
+      try {
+        const res = await api.post('/api/loyalty/redeem', { rewardId: id })
+        const d   = res.data
+        userPoints = d.pointsRemaining
+        document.getElementById('rewardPopIcon').textContent  = icon
+        document.getElementById('rewardPopTitle').textContent = `${name} Unlocked!`
+        document.getElementById('rewardPopCode').textContent  = d.code
+        document.getElementById('rewardPopDesc').textContent  = `Valid until ${new Date(d.validUntil).toLocaleDateString('en-IN')}. ${d.pointsDeducted} points deducted.`
+        document.getElementById('rewardOverlay').classList.add('show')
+        document.getElementById('bigPoints').textContent = userPoints.toLocaleString()
+        renderRewards()
+        triggerConfetti()
+      } catch(e) {
+        Toast.show('❌ ' + e.message)
+      }
+    }
+
+    let spinCount = 0
+    function spinBox() {
+      spinCount++
+      const box = document.getElementById('boxInner')
+      box.style.animation = 'none'
+      setTimeout(() => {
+        box.style.animation = 'spinBox3 .4s linear'
+        setTimeout(() => {
+          box.style.animation = 'spinBox3 4s linear infinite'
+          const bonus = [5,10,15,20,50][Math.floor(Math.random()*5)]
+          Toast.show(`🎲 You got +${bonus} bonus points!`)
+          userPoints += bonus
+          document.getElementById('bigPoints').textContent = userPoints.toLocaleString()
+          triggerConfetti()
+        }, 400)
+      }, 10)
+    }
+
+    async function loadOrders() {
+      const list = document.getElementById('ordersList')
+      try {
+        const res = await api.get('/api/orders?limit=20')
+        const orders = res.data
+        if (!orders.length) { list.innerHTML='<p style="text-align:center;color:var(--muted);padding:40px">No orders yet! <a href="foods.html" style="color:var(--saffron)">Order Now</a></p>'; return }
+        list.innerHTML = orders.map(o => `
+          <div class="order-card">
+            <div>
+              <div class="order-card-num">#${o.orderNumber}</div>
+              <div class="order-card-items">${o.items.map(i=>`${i.quantity}× ${i.name}`).join(', ')}</div>
+              <div class="order-card-date">${new Date(o.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</div>
+              <div class="order-card-total">${fmt(o.total)}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+              <div class="order-status-badge status-${o.deliveryStatus}">${o.deliveryStatus}</div>
+              <button class="reorder-btn" onclick="reorder('${o._id}')">Reorder</button>
+              ${o.deliveryStatus==='on-way'?`<button class="reorder-btn" style="background:rgba(255,107,53,.15);border-color:rgba(255,107,53,.3);color:var(--saffron)" onclick="window.location.href='order-tracking.html?id=${o._id}'">Track 🛵</button>`:''}
+            </div>
+          </div>`).join('')
+      } catch {
+        // Demo orders
+        list.innerHTML = `
+          <div class="order-card">
+            <div>
+              <div class="order-card-num">#AS-DEMO-001</div>
+              <div class="order-card-items">1× Dum Biryani, 2× Sheer Khurma</div>
+              <div class="order-card-date">2 Jun 2024</div>
+              <div class="order-card-total">₹380</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+              <div class="order-status-badge status-delivered">delivered</div>
+              <button class="reorder-btn" onclick="window.location.href='foods.html'">Reorder</button>
+            </div>
+          </div>`
+      }
+    }
+
+    async function loadHistory() {
+      const body = document.getElementById('historyBody')
+      try {
+        const res = await api.get('/api/loyalty/history')
+        const hist = res.data.history
+        if(!hist.length) { body.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px">No history yet</td></tr>'; return }
+        body.innerHTML = hist.map(h=>`
+          <tr>
+            <td>${h.orderNumber}</td>
+            <td>${new Date(h.date).toLocaleDateString('en-IN')}</td>
+            <td class="earned">+${h.earned}</td>
+            <td class="used">${h.used?'-'+h.used:'—'}</td>
+            <td>${fmt(h.orderTotal)}</td>
+          </tr>`).join('')
+      } catch {
+        body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px">Login to see history</td></tr>'
+      }
+    }
+
+    function reorder(orderId) { window.location.href = `foods.html` }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.ptab').forEach(t=>t.classList.remove('active'))
+      document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('show'))
+      btn.classList.add('active')
+      document.getElementById(`tab-${name}`).classList.add('show')
+      if (name==='orders')  loadOrders()
+      if (name==='history') loadHistory()
+    }
+
+    async function saveProfile() {
+      const name = document.getElementById('sName').value.trim()
+      try {
+        await api.put('/api/auth/profile', { name })
+        const u = Auth.user; u.name=name; localStorage.setItem('as_user',JSON.stringify(u))
+        Toast.show('✅ Profile updated!')
+      } catch(e) { Toast.show('❌ ' + e.message) }
+    }
+
+    function toggleDiet(btn) { btn.classList.toggle('active') }
+
+    // Confetti
+    function triggerConfetti(){
+      const canvas=document.createElement('canvas')
+      canvas.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9999'
+      document.body.appendChild(canvas)
+      canvas.width=window.innerWidth; canvas.height=window.innerHeight
+      const ctx=canvas.getContext('2d')
+      const pts=Array.from({length:80},()=>({x:Math.random()*canvas.width,y:-20,vx:(Math.random()-.5)*4,vy:Math.random()*4+2,color:['#FF6B35','#FFD700','#4CAF50','#E91E63','#2196F3'][Math.floor(Math.random()*5)],r:Math.random()*6+3,spin:Math.random()*10-5}))
+      function draw(){
+        ctx.clearRect(0,0,canvas.width,canvas.height)
+        pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.x+=p.spin*.1;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=p.color;ctx.fill()})
+        if(pts.some(p=>p.y<canvas.height)) requestAnimationFrame(draw)
+        else canvas.remove()
+      }
+      draw()
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      buildNav('profile')
+      if (!Auth.isLoggedIn) { window.location.href='login.html?redirect=profile.html'; return }
+      loadDashboard()
+    })
+  </script>
+</body>
+</html>

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Food Detail — अपका स्वाद</title>
+  <link rel="stylesheet" href="shared.css"/>
+  <style>
+    .detail-wrap { max-width:1100px; margin:0 auto; padding:40px 6% 80px; }
+
+    /* ── 3D Viewer + Info ──────────────────────────────── */
+    .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:start; }
+    @media(max-width:768px){ .detail-grid{grid-template-columns:1fr} }
+
+    /* 3D Viewer */
+    .viewer-wrap {
+      position:sticky; top:calc(var(--nav-h) + 20px);
+      border-radius:24px; overflow:hidden;
+      background:linear-gradient(135deg,rgba(255,107,53,.08),rgba(255,215,0,.05));
+      border:1px solid var(--border); aspect-ratio:1;
+      display:flex; align-items:center; justify-content:center;
+    }
+    #viewer3d { width:100%; height:100%; }
+
+    /* Info Panel */
+    .detail-religion-badge {
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 16px; border-radius:20px; font-size:.75rem; font-weight:700;
+      letter-spacing:.5px; text-transform:uppercase; margin-bottom:16px;
+    }
+    .detail-name {
+      font-family:'Playfair Display',serif;
+      font-size:clamp(1.8rem,4vw,2.8rem); font-weight:900; line-height:1.1; margin-bottom:10px;
+    }
+    .detail-hindi { font-family:'Noto Sans Devanagari',serif; color:var(--muted); font-size:1rem; margin-bottom:16px; }
+
+    .detail-meta { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:20px; align-items:center; }
+    .meta-chip {
+      display:flex; align-items:center; gap:6px; padding:6px 14px;
+      background:var(--card); border:1px solid var(--border); border-radius:20px;
+      font-size:.75rem; font-weight:600; color:var(--muted);
+    }
+
+    .detail-desc { color:rgba(255,248,240,.7); line-height:1.9; font-size:.9rem; margin-bottom:28px; }
+
+    /* Free items */
+    .free-items-row {
+      display:flex; gap:10px; flex-wrap:wrap; margin-bottom:28px;
+      padding:16px; background:rgba(76,175,80,.07);
+      border:1px solid rgba(76,175,80,.2); border-radius:14px;
+    }
+    .free-item-chip {
+      padding:5px 12px; background:rgba(76,175,80,.15);
+      border:1px solid rgba(76,175,80,.3); border-radius:20px;
+      font-size:.72rem; font-weight:700; color:#81C784;
+    }
+    .free-label { font-size:.72rem; color:#81C784; font-weight:700; margin-bottom:8px; display:block; }
+
+    /* Ingredients */
+    .ingredients-wrap { margin-bottom:28px; }
+    .ingredients-wrap h4 { font-size:.8rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:12px; }
+    .ingredients-list { display:flex; flex-wrap:wrap; gap:8px; }
+    .ingredient-tag {
+      padding:5px 12px; background:var(--card); border:1px solid var(--border);
+      border-radius:20px; font-size:.75rem; color:rgba(255,248,240,.7);
+      cursor:pointer; transition:all .2s;
+    }
+    .ingredient-tag:hover,.ingredient-tag.lit {
+      background:rgba(255,107,53,.15); border-color:var(--saffron); color:var(--saffron);
+    }
+
+    /* Price + CTA */
+    .price-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:20px; }
+    .big-price { font-family:'Playfair Display',serif; font-size:2.4rem; font-weight:900; }
+    .qty-selector { display:flex; align-items:center; gap:0; }
+    .qty-btn-lg {
+      width:40px; height:40px; border-radius:50%; border:1px solid var(--border);
+      background:var(--card); color:var(--cream); font-size:1.3rem; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; transition:all .2s;
+    }
+    .qty-btn-lg:hover { background:var(--saffron); border-color:var(--saffron); }
+    .qty-num-lg { width:44px; text-align:center; font-size:1.1rem; font-weight:700; }
+
+    .add-cart-btn {
+      width:100%; padding:16px; margin-bottom:12px;
+      background:linear-gradient(135deg,var(--saffron),#FF3D00);
+      border:none; border-radius:14px; color:white;
+      font-size:1rem; font-weight:700; cursor:pointer;
+      font-family:'Poppins',sans-serif; transition:transform .2s, box-shadow .2s;
+    }
+    .add-cart-btn:hover { transform:translateY(-2px); box-shadow:0 10px 30px rgba(255,107,53,.45); }
+
+    /* ── Tabs (Description / Reviews) ─────────────────── */
+    .detail-tabs { display:flex; gap:0; border-bottom:1px solid var(--border); margin-bottom:32px; }
+    .dtab {
+      padding:14px 28px; border:none; background:none;
+      color:var(--muted); font-size:.9rem; font-weight:600; cursor:pointer;
+      font-family:'Poppins',sans-serif; border-bottom:2px solid transparent;
+      transition:all .2s; margin-bottom:-1px;
+    }
+    .dtab.active { color:var(--saffron); border-bottom-color:var(--saffron); }
+
+    .tab-pane { display:none; }
+    .tab-pane.show { display:block; animation:fadeIn .3s ease; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+    /* Reviews */
+    .review-form { margin-bottom:36px; padding:24px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); }
+    .star-picker { display:flex; gap:4px; margin-bottom:16px; }
+    .star-pick { font-size:1.8rem; cursor:pointer; opacity:.35; transition:all .15s; }
+    .star-pick.on { opacity:1; }
+    .review-list { display:flex; flex-direction:column; gap:20px; }
+    .review-item { padding:20px; background:var(--card); border:1px solid var(--border); border-radius:14px; }
+    .review-header { display:flex; justify-content:space-between; margin-bottom:10px; }
+    .reviewer-name { font-weight:700; font-size:.9rem; }
+    .review-date { font-size:.72rem; color:var(--muted); }
+    .review-text { font-size:.85rem; color:rgba(255,248,240,.65); line-height:1.7; }
+    .no-reviews { text-align:center; padding:40px; color:var(--muted); font-size:.88rem; }
+
+    /* Similar foods */
+    .similar-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:16px; margin-top:16px; }
+    .sim-card {
+      padding:16px; background:var(--card); border:1px solid var(--border); border-radius:14px;
+      cursor:pointer; transition:all .2s; text-align:center;
+    }
+    .sim-card:hover { transform:translateY(-4px); border-color:var(--saffron); }
+    .sim-emoji { font-size:2.2rem; margin-bottom:8px; }
+    .sim-name { font-size:.78rem; font-weight:600; margin-bottom:4px; }
+    .sim-price { font-size:.8rem; color:var(--gold); font-weight:700; }
+  </style>
+</head>
+<body class="page-wrap">
+  <div class="detail-wrap" id="detailWrap">
+    <div style="text-align:center;padding:80px 0">
+      <div class="skeleton" style="width:60%;height:40px;margin:0 auto 16px"></div>
+      <div class="skeleton" style="width:80%;height:20px;margin:0 auto"></div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    const EMOJI_MAP = {
+      'Dum Biryani':'🍚','Seekh Kebab':'🍖','Sheer Khurma':'🥛',
+      'Modak':'🍮','Puran Poli':'🫓','Kaju Katli':'🍬',
+      'Dal Makhani':'🫘','Karah Prasad':'🍯',
+      'Goan Pork Vindaloo':'🥗','Bebinca':'🍰',
+      'Jain Thali':'🍛','Khichdi Prasad':'🍲'
+    }
+
+    const DEMO_FOODS = {
+      '1':{_id:'1',name:'Dum Biryani',nameHindi:'दम बिरयानी',shortDescription:'Aromatic slow-cooked rice',description:'Slow-cooked basmati rice layered with marinated chicken, saffron, fried onions, and whole spices in a sealed handi. A royal dish that traces its origins to the Mughal kitchens.',religion:'Muslim',isVeg:false,price:180,avgRating:4.8,totalRatings:342,totalOrders:2340,freeItems:[{name:'Raita',quantity:'1 bowl'},{name:'Salad',quantity:'1 plate'}],spiceLevel:2,isSpicy:true,prepTime:45,calories:650,allergens:['Gluten','Dairy'],ingredients:['Basmati Rice','Chicken','Saffron','Fried Onions','Cardamom','Cloves','Cinnamon','Bay Leaf','Yogurt'],festivals:['Eid ul-Fitr','Eid ul-Adha'],reviews:[{userId:'u1',rating:5,comment:'Best biryani I have ever had! Delivery was super fast.',createdAt:'2024-03-01'},{userId:'u2',rating:5,comment:'Exactly like home-cooked biryani. The saffron aroma is incredible!',createdAt:'2024-02-20'}]},
+      '4':{_id:'4',name:'Modak',nameHindi:'मोदक',shortDescription:"Ganesh's favourite steamed sweet dumpling",description:"Steamed rice flour dumplings filled with jaggery, coconut, and cardamom. Lord Ganesha's favourite — made for Ganesh Chaturthi with love and devotion.",religion:'Hindu',isVeg:true,price:80,avgRating:4.9,totalRatings:521,totalOrders:3100,freeItems:[{name:'Extra Modak',quantity:'2 pieces'}],spiceLevel:0,isSpicy:false,prepTime:40,calories:280,allergens:['Coconut'],ingredients:['Rice Flour','Coconut','Jaggery','Cardamom','Ghee'],festivals:['Ganesh Chaturthi','Diwali'],reviews:[{userId:'u3',rating:5,comment:'Ekdum authentic! Bilkul waise hi jaise nani banati thi.',createdAt:'2024-02-15'}]},
+      '7':{_id:'7',name:'Dal Makhani',nameHindi:'दाल मखनी',shortDescription:'Slow-cooked black lentils in buttery tomato gravy',description:'Iconic Punjabi dal simmered overnight on slow fire with butter, cream, tomatoes. A staple at Gurudwara langars across India, made with love for everyone.',religion:'Sikh',isVeg:true,price:110,avgRating:4.7,totalRatings:280,totalOrders:2800,freeItems:[{name:'Butter Naan',quantity:'2 pieces'},{name:'Lassi',quantity:'1 glass'}],spiceLevel:1,isSpicy:false,prepTime:20,calories:420,allergens:['Dairy'],ingredients:['Black Lentils','Butter','Cream','Tomatoes','Onions','Ginger','Garlic'],festivals:['Baisakhi','Lohri'],reviews:[]},
+    }
+
+    let foodData = null
+    let qty = 1
+    let selectedRating = 0
+
+    async function loadFood() {
+      const id = new URLSearchParams(location.search).get('id') || '1'
+      try {
+        const res = await api.get(`/api/foods/${id}`)
+        foodData = res.data.food
+      } catch {
+        foodData = DEMO_FOODS[id] || DEMO_FOODS['1']
+      }
+      render()
+    }
+
+    function render() {
+      const f = foodData
+      const emoji = EMOJI_MAP[f.name] || '🍽️'
+      const rc = RELIGION_COLOR[f.religion] || '#FF6B35'
+      document.title = `${f.name} — अपका स्वाद`
+
+      document.getElementById('detailWrap').innerHTML = `
+        <!-- Back -->
+        <a href="foods.html" style="display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:.82rem;margin-bottom:28px;text-decoration:none;transition:color .2s" onmouseover="this.style.color='var(--saffron)'" onmouseout="this.style.color='var(--muted)'">
+          ← Back to Menu
+        </a>
+
+        <div class="detail-grid">
+          <!-- 3D Viewer -->
+          <div class="viewer-wrap">
+            <canvas id="viewer3d"></canvas>
+          </div>
+
+          <!-- Info -->
+          <div>
+            <div class="detail-religion-badge" style="background:${rc}22;border:1px solid ${rc}55;color:${rc}">
+              ${f.religion === 'Muslim' ? '🌙' : f.religion === 'Hindu' ? '🕉️' : f.religion === 'Sikh' ? '☸️' : f.religion === 'Christian' ? '✝️' : f.religion === 'Jain' ? '🙏' : '☮️'}
+              ${f.religion} Special
+            </div>
+            <h1 class="detail-name">${f.name}</h1>
+            <p class="detail-hindi">${f.nameHindi || ''}</p>
+
+            <div class="detail-meta">
+              <div class="meta-chip">⭐ ${(f.avgRating||4.5).toFixed(1)} (${f.totalRatings||0} reviews)</div>
+              <div class="meta-chip">🛵 ${f.prepTime||20} min</div>
+              <div class="meta-chip">${f.isVeg ? '🟢 Veg' : '🔴 Non-Veg'}</div>
+              ${f.spiceLevel>0 ? `<div class="meta-chip">🌶 ${'Hot'.repeat(f.spiceLevel)}</div>` : ''}
+              ${f.calories ? `<div class="meta-chip">🔥 ${f.calories} cal</div>` : ''}
+            </div>
+
+            <p class="detail-desc">${f.description}</p>
+
+            ${f.freeItems?.length ? `
+              <div class="free-items-row">
+                <div style="width:100%"><span class="free-label">🎁 FREE with this order:</span>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    ${f.freeItems.map(fi => `<span class="free-item-chip">✓ ${fi.name} (${fi.quantity})</span>`).join('')}
+                  </div>
+                </div>
+              </div>` : ''}
+
+            <div class="ingredients-wrap">
+              <h4>Key Ingredients</h4>
+              <div class="ingredients-list">
+                ${(f.ingredients||[]).map((ing,i) => `<span class="ingredient-tag" onclick="highlightIngredient(${i},this)">${ing}</span>`).join('')}
+              </div>
+            </div>
+
+            <div class="price-row">
+              <div class="big-price">${fmt(f.price)}</div>
+              <div class="qty-selector">
+                <button class="qty-btn-lg" onclick="setQty(qty-1)">−</button>
+                <span class="qty-num-lg" id="qtyDisplay">1</span>
+                <button class="qty-btn-lg" onclick="setQty(qty+1)">+</button>
+              </div>
+            </div>
+
+            <button class="add-cart-btn" onclick="addToCartDetail()">
+              🛒 Add to Cart — ${fmt(f.price)}
+            </button>
+            <button class="btn-outline" style="width:100%" onclick="window.location.href='cart.html'">
+              View Cart (${Cart.count} items)
+            </button>
+
+            ${f.festivals?.length ? `
+              <div style="margin-top:20px;padding:14px;background:rgba(255,215,0,.06);border:1px solid rgba(255,215,0,.15);border-radius:12px">
+                <span style="font-size:.72rem;color:var(--gold);font-weight:700;letter-spacing:1px">🎉 PERFECT FOR:</span>
+                <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">
+                  ${f.festivals.map(fv => `<span style="font-size:.75rem;color:rgba(255,248,240,.6)">${fv}</span>`).join(' · ')}
+                </div>
+              </div>` : ''}
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div style="margin-top:60px">
+          <div class="detail-tabs">
+            <button class="dtab active" onclick="switchTab('reviews',this)">⭐ Reviews (${f.reviews?.length||0})</button>
+            <button class="dtab" onclick="switchTab('nutrition',this)">🥗 Nutrition</button>
+            <button class="dtab" onclick="switchTab('similar',this)">🍽️ Similar Dishes</button>
+          </div>
+
+          <div class="tab-pane show" id="tab-reviews">
+            ${Auth.isLoggedIn ? `
+              <div class="review-form">
+                <h4 style="margin-bottom:16px;font-size:.9rem">Rate this dish</h4>
+                <div class="star-picker" id="starPicker">
+                  ${[1,2,3,4,5].map(n=>`<span class="star-pick" onclick="setRating(${n})">★</span>`).join('')}
+                </div>
+                <textarea class="as-input" id="reviewText" placeholder="Share your experience..." rows="3" style="resize:vertical;margin-bottom:12px"></textarea>
+                <button class="btn-primary" onclick="submitReview()" style="padding:10px 28px;font-size:.85rem">Submit Review</button>
+              </div>` : `<p style="margin-bottom:24px;color:var(--muted);font-size:.85rem">
+                <a href="login.html" style="color:var(--saffron)">Login</a> to leave a review
+              </p>`}
+            <div class="review-list" id="reviewList">
+              ${f.reviews?.length ? f.reviews.map(r => `
+                <div class="review-item">
+                  <div class="review-header">
+                    <span class="reviewer-name">Anonymous Foodie</span>
+                    <span class="review-date">${new Date(r.createdAt).toLocaleDateString('en-IN',{month:'short',day:'numeric',year:'numeric'})}</span>
+                  </div>
+                  <div class="stars" style="margin-bottom:8px;font-size:.85rem">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div>
+                  <p class="review-text">${r.comment || ''}</p>
+                </div>`).join('') : '<p class="no-reviews">🍽️ Be the first to review this dish!</p>'}
+            </div>
+          </div>
+
+          <div class="tab-pane" id="tab-nutrition">
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px;margin-top:8px">
+              ${[
+                ['🔥 Calories', f.calories ? f.calories + ' kcal' : 'N/A'],
+                ['🥩 Protein',  'Approx. 18g'],
+                ['🌾 Carbs',    'Approx. 45g'],
+                ['🧈 Fat',      'Approx. 12g'],
+                ['⏱ Prep Time', (f.prepTime||20) + ' min'],
+                ['🌶 Spice',    ['Mild','Low','Medium','Hot','Very Hot'][f.spiceLevel||0]]
+              ].map(([label,val]) => `
+                <div style="padding:16px;background:var(--card);border:1px solid var(--border);border-radius:14px;text-align:center">
+                  <div style="font-size:1.2rem;margin-bottom:6px">${label}</div>
+                  <div style="font-size:1rem;font-weight:700;color:var(--gold)">${val}</div>
+                </div>`).join('')}
+            </div>
+            ${f.allergens?.length ? `
+              <div style="margin-top:20px;padding:16px;background:rgba(244,67,54,.06);border:1px solid rgba(244,67,54,.2);border-radius:12px">
+                <span style="font-size:.75rem;color:#EF9A9A;font-weight:700">⚠️ ALLERGENS: ${f.allergens.join(', ')}</span>
+              </div>` : ''}
+          </div>
+
+          <div class="tab-pane" id="tab-similar">
+            <div class="similar-grid" id="similarGrid">Loading...</div>
+          </div>
+        </div>
+      `
+
+      init3DViewer(emoji)
+      buildNav('foods')
+    }
+
+    /* ── 3D Canvas Viewer ──────────────────────────────── */
+    function init3DViewer(emoji) {
+      const canvas = document.getElementById('viewer3d')
+      if (!canvas) return
+      const ctx = canvas.getContext('2d')
+      canvas.width  = canvas.offsetWidth  || 400
+      canvas.height = canvas.offsetHeight || 400
+      let angle = 0, hovered = false
+
+      canvas.addEventListener('mousemove', () => hovered=true)
+      canvas.addEventListener('mouseleave', () => hovered=false)
+
+      const particles = Array.from({length:30}, () => ({
+        x: Math.random()*canvas.width, y: Math.random()*canvas.height,
+        r: Math.random()*2+.5, vx:(Math.random()-.5)*.4, vy:-Math.random()*.5-.2,
+        color:`rgba(255,${Math.floor(Math.random()*100+100)},53,${Math.random()*.4+.1})`
+      }))
+
+      function draw() {
+        ctx.clearRect(0,0,canvas.width,canvas.height)
+        angle += hovered ? .005 : .012
+
+        const cx=canvas.width/2, cy=canvas.height/2
+        const r = Math.min(canvas.width,canvas.height) * .32
+
+        // Outer glow ring
+        const grd = ctx.createRadialGradient(cx,cy,r*.6,cx,cy,r*1.4)
+        grd.addColorStop(0,'rgba(255,107,53,.15)')
+        grd.addColorStop(1,'rgba(255,107,53,0)')
+        ctx.beginPath(); ctx.arc(cx,cy,r*1.4,0,Math.PI*2)
+        ctx.fillStyle=grd; ctx.fill()
+
+        // Pulsing ring
+        const pulse = 1 + Math.sin(angle*3)*.04
+        ctx.beginPath(); ctx.arc(cx,cy,r*pulse,0,Math.PI*2)
+        ctx.strokeStyle=`rgba(255,215,0,${.15+Math.sin(angle*2)*.05})`
+        ctx.lineWidth=2; ctx.stroke()
+
+        // Shadow
+        ctx.beginPath()
+        ctx.ellipse(cx, cy+r*.75, r*.7, r*.15, 0, 0, Math.PI*2)
+        ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fill()
+
+        // Main orb with 3D shading
+        const orbGrd = ctx.createRadialGradient(cx-r*.25,cy-r*.25,r*.05, cx,cy,r)
+        orbGrd.addColorStop(0,'rgba(255,200,100,.9)')
+        orbGrd.addColorStop(.5,'rgba(255,107,53,.85)')
+        orbGrd.addColorStop(1,'rgba(180,40,0,.7)')
+        ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2)
+        ctx.fillStyle=orbGrd; ctx.fill()
+
+        // Highlight
+        ctx.beginPath()
+        ctx.ellipse(cx-r*.2,cy-r*.2,r*.28,r*.18,-Math.PI/4,0,Math.PI*2)
+        ctx.fillStyle='rgba(255,255,255,.25)'; ctx.fill()
+
+        // Emoji
+        ctx.font=`${r*.9}px serif`
+        ctx.textAlign='center'; ctx.textBaseline='middle'
+        ctx.fillText(emoji, cx, cy+r*.05)
+
+        // Orbit dots
+        for(let i=0;i<6;i++){
+          const a=angle+i*(Math.PI/3)
+          const ox=cx+Math.cos(a)*r*1.25, oy=cy+Math.sin(a)*r*.5
+          ctx.beginPath(); ctx.arc(ox,oy,4,0,Math.PI*2)
+          ctx.fillStyle=`rgba(255,215,0,${.3+Math.sin(angle*2+i)*.2})`; ctx.fill()
+        }
+
+        // Particles
+        particles.forEach(p=>{
+          p.x+=p.vx; p.y+=p.vy
+          if(p.y<0||p.x<0||p.x>canvas.width) { p.x=Math.random()*canvas.width; p.y=canvas.height }
+          ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2)
+          ctx.fillStyle=p.color; ctx.fill()
+        })
+
+        requestAnimationFrame(draw)
+      }
+      draw()
+    }
+
+    function highlightIngredient(i, el) {
+      el.classList.toggle('lit')
+    }
+
+    function setQty(n) {
+      qty = Math.max(1,Math.min(10,n))
+      document.getElementById('qtyDisplay').textContent = qty
+    }
+
+    function addToCartDetail() {
+      const f = foodData
+      for(let i=0;i<qty;i++) Cart.add({id:f._id,name:f.name,price:f.price,image:'',freeItems:f.freeItems||[]})
+      Toast.show(`🛒 ${qty}x ${f.name} added!`)
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.dtab').forEach(t=>t.classList.remove('active'))
+      document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('show'))
+      btn.classList.add('active')
+      document.getElementById(`tab-${name}`).classList.add('show')
+      if (name==='similar') loadSimilar()
+    }
+
+    async function loadSimilar() {
+      const grid = document.getElementById('similarGrid')
+      if (!grid || grid.dataset.loaded) return
+      grid.dataset.loaded = '1'
+      try {
+        const res = await api.get(`/api/foods?religion=${foodData.religion}&limit=6`)
+        const foods = res.data.filter(f=>f._id!==foodData._id)
+        grid.innerHTML = foods.map(f=>`
+          <div class="sim-card" onclick="window.location.href='food-detail.html?id=${f._id}'">
+            <div class="sim-emoji">${EMOJI_MAP[f.name]||'🍽️'}</div>
+            <div class="sim-name">${f.name}</div>
+            <div class="sim-price">${fmt(f.price)}</div>
+          </div>`).join('')
+      } catch {
+        grid.innerHTML = '<p style="color:var(--muted);font-size:.82rem">Could not load similar dishes.</p>'
+      }
+    }
+
+    function setRating(n) {
+      selectedRating = n
+      document.querySelectorAll('.star-pick').forEach((s,i)=>s.classList.toggle('on',i<n))
+    }
+
+    async function submitReview() {
+      if(!selectedRating) { Toast.show('Please select a star rating!'); return }
+      const text = document.getElementById('reviewText')?.value?.trim()
+      try {
+        await api.post(`/api/foods/${foodData._id}/review`,{rating:selectedRating,comment:text})
+        Toast.show('Review submitted! Thank you 🙏')
+        document.querySelector('.review-form').innerHTML='<p style="color:#81C784;font-weight:600">✓ Review submitted!</p>'
+      } catch(e) { Toast.show(e.message) }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      buildNav('foods')
+      loadFood()
+    })
+  </script>
+</body>
+</html>

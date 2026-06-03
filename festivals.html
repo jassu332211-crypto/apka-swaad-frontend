@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Festivals — अपका स्वाद</title>
+  <link rel="stylesheet" href="shared.css"/>
+  <style>
+    /* ── Festival list page ─────────────────────────────── */
+    .fest-wrap { max-width:1100px; margin:0 auto; padding:40px 6% 80px; }
+
+    /* Hero with animated globe */
+    .fest-hero {
+      display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:center;
+      padding:40px 0 60px; border-bottom:1px solid var(--border); margin-bottom:60px;
+    }
+    @media(max-width:768px){ .fest-hero{grid-template-columns:1fr} }
+
+    .globe-wrap {
+      aspect-ratio:1; border-radius:50%; overflow:hidden;
+      background:radial-gradient(circle at 30% 30%, #1a237e, #0d47a1, #01579b, #006064);
+      position:relative; box-shadow:0 0 60px rgba(33,150,243,.25), 0 0 120px rgba(33,150,243,.1);
+      border:1px solid rgba(33,150,243,.2);
+    }
+    #globeCanvas { width:100%; height:100%; display:block; }
+
+    /* Religion filter */
+    .religion-filter { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:32px; }
+    .rel-pill {
+      padding:8px 18px; border-radius:50px;
+      background:var(--card); border:1px solid var(--border);
+      color:var(--muted); font-size:.78rem; font-weight:600; cursor:pointer;
+      transition:all .2s; font-family:'Poppins',sans-serif;
+    }
+    .rel-pill:hover { border-color:var(--saffron); color:var(--cream); }
+    .rel-pill.active { color:white; border-color:transparent; }
+
+    /* Festivals grid */
+    .festivals-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:24px; }
+
+    /* Festival card */
+    .fest-card {
+      background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+      overflow:hidden; cursor:pointer; transition:transform .3s, border-color .3s, box-shadow .3s;
+      text-decoration:none; display:block; color:inherit;
+    }
+    .fest-card:hover { transform:translateY(-8px); box-shadow:0 24px 60px rgba(0,0,0,.4); }
+    .fest-card-banner {
+      height:140px; position:relative; overflow:hidden;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .fest-emoji-bg { font-size:5rem; filter:drop-shadow(0 8px 24px rgba(0,0,0,.5)); transition:transform .3s; }
+    .fest-card:hover .fest-emoji-bg { transform:scale(1.2) rotate(8deg); }
+    .fest-card-body { padding:20px; }
+    .fest-religion-tag {
+      display:inline-block; padding:3px 10px; border-radius:10px;
+      font-size:.65rem; font-weight:700; text-transform:uppercase; letter-spacing:.5px;
+      margin-bottom:10px; color:white;
+    }
+    .fest-name { font-family:'Playfair Display',serif; font-size:1.2rem; font-weight:700; margin-bottom:6px; }
+    .fest-desc { font-size:.78rem; color:var(--muted); line-height:1.7; margin-bottom:14px;
+      display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .fest-food-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+    .fest-food-tag { padding:3px 10px; background:rgba(255,107,53,.12); border:1px solid rgba(255,107,53,.2); border-radius:12px; font-size:.68rem; color:var(--saffron); font-weight:600; }
+    .fest-order-btn {
+      width:100%; padding:10px; background:linear-gradient(135deg,var(--saffron),#FF3D00);
+      border:none; border-radius:10px; color:white; font-size:.82rem; font-weight:700;
+      cursor:pointer; font-family:'Poppins',sans-serif; transition:transform .2s;
+    }
+    .fest-order-btn:hover { transform:scale(1.02); }
+
+    /* ── Detail modal ───────────────────────────────────── */
+    .fest-modal {
+      position:fixed; inset:0; background:rgba(0,0,0,.88); z-index:5000;
+      display:none; align-items:flex-start; justify-content:center; overflow-y:auto;
+      backdrop-filter:blur(12px); padding:80px 20px 40px;
+    }
+    .fest-modal.show { display:flex; }
+    .modal-content {
+      background:rgba(20,8,0,.98); border:1px solid rgba(255,107,53,.25); border-radius:24px;
+      max-width:700px; width:100%; padding:0; overflow:hidden;
+      animation:slideUp .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes slideUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+    .modal-banner {
+      height:200px; display:flex; align-items:center; justify-content:center;
+      position:relative; overflow:hidden;
+    }
+    .modal-emoji { font-size:7rem; filter:drop-shadow(0 12px 32px rgba(0,0,0,.5)); }
+    .modal-close { position:absolute; top:16px; right:16px; width:36px; height:36px; border-radius:50%; background:rgba(0,0,0,.5); border:none; color:white; font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+    .modal-body { padding:28px 32px; }
+    .modal-name { font-family:'Playfair Display',serif; font-size:2rem; font-weight:900; margin-bottom:6px; }
+    .modal-hindi { font-family:'Noto Sans Devanagari',serif; color:var(--muted); margin-bottom:16px; }
+    .modal-desc { color:rgba(255,248,240,.7); line-height:1.9; font-size:.9rem; margin-bottom:24px; }
+    .modal-foods-title { font-size:.75rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:14px; }
+    .modal-foods-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; margin-bottom:24px; }
+    .modal-food-card {
+      background:var(--card); border:1px solid var(--border); border-radius:12px;
+      padding:14px; text-align:center; cursor:pointer; transition:all .2s;
+    }
+    .modal-food-card:hover { border-color:var(--saffron); transform:translateY(-3px); }
+    .mfc-emoji  { font-size:2rem; margin-bottom:6px; }
+    .mfc-name   { font-size:.78rem; font-weight:600; margin-bottom:4px; }
+    .mfc-price  { font-size:.75rem; color:var(--gold); font-weight:700; }
+
+    /* Fireworks on festival */
+    .fw-canvas { position:fixed; inset:0; pointer-events:none; z-index:6000; }
+  </style>
+</head>
+<body class="page-wrap">
+  <canvas class="fw-canvas" id="fwCanvas"></canvas>
+
+  <!-- Festival Detail Modal -->
+  <div class="fest-modal" id="festModal">
+    <div class="modal-content" id="modalContent">
+      <!-- Rendered by JS -->
+    </div>
+  </div>
+
+  <div class="fest-wrap">
+    <!-- Hero -->
+    <div class="fest-hero">
+      <div>
+        <span class="section-label">50+ Festivals · 6 Religions</span>
+        <h1 class="section-title">India's Festival <span>Food Map</span></h1>
+        <p style="color:var(--muted);line-height:1.9;font-size:.9rem;margin-bottom:28px">
+          From Eid to Christmas, Diwali to Baisakhi — every festival in India has its own unique food story. We bring those stories to your doorstep, prepared by authentic micro-kitchen chefs from each community.
+        </p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <a href="foods.html" class="btn-primary">Order Festival Food 🍽️</a>
+          <button class="btn-outline" onclick="triggerFW()">Celebrate! 🎆</button>
+        </div>
+      </div>
+      <div class="globe-wrap">
+        <canvas id="globeCanvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Filter -->
+    <span class="section-label">Filter by Religion</span>
+    <div class="religion-filter" id="relFilter">
+      <button class="rel-pill active" data-rel="" onclick="filterRel('',this)">🌍 All Festivals</button>
+      <button class="rel-pill" data-rel="Muslim"    onclick="filterRel('Muslim',this)"    style="--rc:#2E7D32">🌙 Muslim</button>
+      <button class="rel-pill" data-rel="Hindu"     onclick="filterRel('Hindu',this)"     style="--rc:#FF6F00">🕉️ Hindu</button>
+      <button class="rel-pill" data-rel="Sikh"      onclick="filterRel('Sikh',this)"      style="--rc:#FF6200">☸️ Sikh</button>
+      <button class="rel-pill" data-rel="Christian" onclick="filterRel('Christian',this)" style="--rc:#1565C0">✝️ Christian</button>
+      <button class="rel-pill" data-rel="Jain"      onclick="filterRel('Jain',this)"      style="--rc:#43A047">🙏 Jain</button>
+      <button class="rel-pill" data-rel="Buddhist"  onclick="filterRel('Buddhist',this)"  style="--rc:#FFB300">☮️ Buddhist</button>
+    </div>
+
+    <div class="festivals-grid reveal" id="festivalsGrid"></div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    const DEMO_FESTIVALS = [
+      {_id:'1',name:'Eid ul-Fitr',nameHindi:'ईद उल-फितर',religion:'Muslim',description:'The festival of breaking fast marks the end of Ramadan. Families gather for Eid prayers, exchange gifts, and feast on special dishes prepared with love.',emoji:'🌙',color:'#2E7D32',month:4,foods:[{name:'Dum Biryani',price:180,emoji:'🍚'},{name:'Seekh Kebab',price:160,emoji:'🍖'},{name:'Sheer Khurma',price:90,emoji:'🥛'},{name:'Haleem',price:140,emoji:'🍲'}]},
+      {_id:'2',name:'Eid ul-Adha',nameHindi:'ईद उल-अधा',religion:'Muslim',description:'The festival of sacrifice celebrates Ibrahim\'s devotion to God. Meat dishes, especially qurbani gosht preparations, are shared with family and the needy.',emoji:'🐏',color:'#1B5E20',month:6,foods:[{name:'Mutton Biryani',price:220,emoji:'🍚'},{name:'Gosht Curry',price:180,emoji:'🍛'}]},
+      {_id:'3',name:'Diwali',nameHindi:'दीवाली',religion:'Hindu',description:'The festival of lights celebrates the victory of light over darkness. Homes are illuminated with diyas, and sweets are exchanged among neighbors and family.',emoji:'🪔',color:'#FF6F00',month:10,foods:[{name:'Modak',price:80,emoji:'🍮'},{name:'Kaju Katli',price:200,emoji:'🍬'},{name:'Gulab Jamun',price:70,emoji:'🟤'},{name:'Chakli',price:60,emoji:'🌀'}]},
+      {_id:'4',name:'Ganesh Chaturthi',nameHindi:'गणेश चतुर्थी',religion:'Hindu',description:'A 10-day celebration of Lord Ganesha\'s birthday. Massive pandals are set up, and modak — Ganesha\'s favourite sweet — is offered as prasad.',emoji:'🐘',color:'#E65100',month:8,foods:[{name:'Modak',price:80,emoji:'🍮'},{name:'Puran Poli',price:100,emoji:'🫓'},{name:'Karanji',price:60,emoji:'🥟'}]},
+      {_id:'5',name:'Holi',nameHindi:'होली',religion:'Hindu',description:'The festival of colors celebrates the arrival of spring and the victory of good over evil. Thandai, gujiya, and puran poli are the traditional festive foods.',emoji:'🎨',color:'#FF1744',month:3,foods:[{name:'Gujiya',price:80,emoji:'🥮'},{name:'Thandai',price:60,emoji:'🥛'},{name:'Puran Poli',price:100,emoji:'🫓'}]},
+      {_id:'6',name:'Navratri',nameHindi:'नवरात्रि',religion:'Hindu',description:'Nine nights of worship of Goddess Durga. Fasting is observed with special Navratri foods that avoid grains. Garba and dandiya are performed throughout.',emoji:'💃',color:'#FF6B35',month:10,foods:[{name:'Sabudana Khichdi',price:90,emoji:'🍚'},{name:'Kuttu Roti',price:70,emoji:'🫓'},{name:'Singhada Halwa',price:80,emoji:'🍮'}]},
+      {_id:'7',name:'Baisakhi',nameHindi:'बैसाखी',religion:'Sikh',description:'The Sikh harvest festival and founding day of the Khalsa. Celebrated with bhangra, giddha, and community langar at Gurudwaras across Punjab.',emoji:'☸️',color:'#FF6200',month:4,foods:[{name:'Dal Makhani',price:110,emoji:'🫘'},{name:'Karah Prasad',price:60,emoji:'🍯'},{name:'Makki Roti',price:70,emoji:'🫓'}]},
+      {_id:'8',name:'Christmas',nameHindi:'क्रिसमस',religion:'Christian',description:'The celebration of Jesus Christ\'s birth. Indian Christians, especially from Goa and Kerala, celebrate with unique regional dishes blending colonial and local traditions.',emoji:'⛪',color:'#1565C0',month:12,foods:[{name:'Plum Cake',price:160,emoji:'🎂'},{name:'Bebinca',price:140,emoji:'🍰'},{name:'Pork Vindaloo',price:220,emoji:'🥗'},{name:'Sorpotel',price:200,emoji:'🍖'}]},
+      {_id:'9',name:'Easter',nameHindi:'ईस्टर',religion:'Christian',description:'Easter celebrates the resurrection of Jesus Christ. Goan Christians prepare unique fish curries and sweets, while Kerala Christians make appam and stew.',emoji:'🐣',color:'#0D47A1',month:3,foods:[{name:'Hot Cross Buns',price:80,emoji:'🧁'},{name:'Easter Pulao',price:150,emoji:'🍚'}]},
+      {_id:'10',name:'Paryushana',nameHindi:'पर्युषण',religion:'Jain',description:'The most important Jain festival of forgiveness, meditation, and fasting. Special Jain cuisine is prepared without root vegetables, onion, or garlic.',emoji:'🙏',color:'#43A047',month:8,foods:[{name:'Jain Thali',price:220,emoji:'🍛'},{name:'Dal Bafla',price:150,emoji:'🍲'},{name:'Farsaan',price:90,emoji:'🥗'}]},
+      {_id:'11',name:'Buddha Purnima',nameHindi:'बुद्ध पूर्णिमा',religion:'Buddhist',description:'Celebrates the birth, enlightenment, and death of Gautama Buddha. Simple, vegetarian prasad is distributed at Buddhist monasteries and temples.',emoji:'☮️',color:'#FFB300',month:5,foods:[{name:'Khichdi Prasad',price:95,emoji:'🍲'},{name:'Sesame Sweets',price:60,emoji:'🍬'},{name:'Kanji Rice',price:70,emoji:'🍚'}]},
+      {_id:'12',name:'Lohri',nameHindi:'लोहड़ी',religion:'Sikh',description:'The Punjabi winter harvest festival celebrated around bonfires. Revri, peanuts, popcorn, and gajak are tossed into the fire and shared with loved ones.',emoji:'🔥',color:'#FF6F00',month:1,foods:[{name:'Makki Roti',price:70,emoji:'🫓'},{name:'Sarson Saag',price:100,emoji:'🥬'},{name:'Gajak',price:60,emoji:'🍯'}]},
+    ]
+
+    let currentRel = ''
+    let allFestivals = []
+
+    async function loadFestivals() {
+      try {
+        const params = currentRel ? `?religion=${currentRel}` : ''
+        const res = await api.get('/api/festivals' + params)
+        allFestivals = res.data.festivals
+      } catch {
+        allFestivals = currentRel ? DEMO_FESTIVALS.filter(f=>f.religion===currentRel) : DEMO_FESTIVALS
+      }
+      renderFestivals()
+    }
+
+    function renderFestivals() {
+      const grid = document.getElementById('festivalsGrid')
+      grid.innerHTML = allFestivals.map(f => {
+        const rc = RELIGION_COLOR[f.religion]||'#FF6B35'
+        return `
+          <div class="fest-card reveal" onclick="openFestival('${f._id}')">
+            <div class="fest-card-banner" style="background:linear-gradient(135deg,${rc}33,${rc}11)">
+              <span class="fest-emoji-bg">${f.emoji}</span>
+            </div>
+            <div class="fest-card-body">
+              <div class="fest-religion-tag" style="background:${rc}aa">${f.religion}</div>
+              <div class="fest-name">${f.name}</div>
+              <div class="fest-desc">${f.description}</div>
+              <div class="fest-food-tags">
+                ${(f.foods||[]).slice(0,3).map(fd=>`<span class="fest-food-tag">${fd.name||fd}</span>`).join('')}
+                ${f.foods?.length>3?`<span class="fest-food-tag">+${f.foods.length-3} more</span>`:''}
+              </div>
+              <button class="fest-order-btn" onclick="event.stopPropagation();orderFestival('${f._id}','${f.religion}')">
+                Order ${f.name} Food →
+              </button>
+            </div>
+          </div>`
+      }).join('')
+      initReveal()
+    }
+
+    function openFestival(id) {
+      const f = allFestivals.find(f=>f._id===id)
+      if (!f) return
+      const rc = RELIGION_COLOR[f.religion]||'#FF6B35'
+      document.getElementById('modalContent').innerHTML = `
+        <div class="modal-banner" style="background:linear-gradient(135deg,${rc}55,${rc}22)">
+          <span class="modal-emoji">${f.emoji}</span>
+          <button class="modal-close" onclick="closeFestModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div style="display:inline-block;padding:4px 12px;border-radius:10px;font-size:.7rem;font-weight:700;text-transform:uppercase;background:${rc}33;color:${rc};margin-bottom:12px">${f.religion}</div>
+          <div class="modal-name">${f.name}</div>
+          <div class="modal-hindi">${f.nameHindi||''}</div>
+          <p class="modal-desc">${f.description}</p>
+          ${f.foods?.length ? `
+            <div class="modal-foods-title">Festival Special Foods</div>
+            <div class="modal-foods-grid">
+              ${f.foods.map(fd=>`
+                <div class="modal-food-card" onclick="addFoodToCart('${fd.name}',${fd.price||100})">
+                  <div class="mfc-emoji">${fd.emoji||'🍽️'}</div>
+                  <div class="mfc-name">${fd.name}</div>
+                  <div class="mfc-price">${fmt(fd.price||100)}</div>
+                </div>`).join('')}
+            </div>` : ''}
+          <a href="foods.html?religion=${f.religion}" class="btn-primary" style="width:100%;display:block;text-align:center">
+            Order All ${f.religion} Festival Food →
+          </a>
+        </div>`
+      document.getElementById('festModal').classList.add('show')
+      triggerFW()
+    }
+
+    function closeFestModal() { document.getElementById('festModal').classList.remove('show') }
+
+    function addFoodToCart(name, price) {
+      Cart.add({ id: 'fest-'+Date.now(), name, price, image:'', freeItems:[] })
+      closeFestModal()
+      window.location.href = 'cart.html'
+    }
+
+    function orderFestival(id, religion) { window.location.href = `foods.html?religion=${religion}` }
+
+    function filterRel(rel, btn) {
+      currentRel = rel
+      document.querySelectorAll('.rel-pill').forEach(p=>p.classList.remove('active'))
+      btn.classList.add('active')
+      if (rel) btn.style.background = RELIGION_COLOR[rel]+'aa'
+      else btn.style.background = ''
+      loadFestivals()
+    }
+
+    /* ── Interactive Globe ──────────────────────────────── */
+    const globeCanvas = document.getElementById('globeCanvas')
+    const gCtx        = globeCanvas.getContext('2d')
+
+    function resizeGlobe() {
+      globeCanvas.width  = globeCanvas.offsetWidth
+      globeCanvas.height = globeCanvas.offsetHeight
+    }
+    resizeGlobe()
+
+    const GLOBE_PINS = [
+      {lat:20.5937,lng:78.9629,emoji:'🌙',color:'#2E7D32',label:'Muslim'},
+      {lat:28.6139,lng:77.2090,emoji:'🕉️',color:'#FF6F00',label:'Hindu'},
+      {lat:31.6340,lng:74.8723,emoji:'☸️',color:'#FF6200',label:'Sikh'},
+      {lat:15.2993,lng:74.1240,emoji:'✝️',color:'#1565C0',label:'Christian'},
+      {lat:23.0225,lng:72.5714,emoji:'🙏',color:'#43A047',label:'Jain'},
+      {lat:27.4728,lng:84.9925,emoji:'☮️',color:'#FFB300',label:'Buddhist'},
+    ]
+
+    let globeAngle = 0
+
+    function latLngToXY(lat, lng, cx, cy, r, rotation) {
+      const phi   = (90-lat)  * (Math.PI/180)
+      const theta = (lng+180) * (Math.PI/180) + rotation
+      const x3 = Math.sin(phi)*Math.cos(theta)
+      const y3 = Math.cos(phi)
+      const z3 = Math.sin(phi)*Math.sin(theta)
+      if (z3 < 0) return null // behind globe
+      return { x: cx + x3*r, y: cy - y3*r, z3 }
+    }
+
+    function drawGlobe(ts) {
+      const W=globeCanvas.width, H=globeCanvas.height
+      const cx=W/2, cy=H/2, r=Math.min(W,H)*.42
+      gCtx.clearRect(0,0,W,H)
+      globeAngle += .005
+
+      // Globe sphere
+      const grd = gCtx.createRadialGradient(cx-r*.3,cy-r*.3,r*.1, cx,cy,r)
+      grd.addColorStop(0,'#1a237e')
+      grd.addColorStop(.5,'#0d47a1')
+      grd.addColorStop(1,'#003c8f')
+      gCtx.beginPath(); gCtx.arc(cx,cy,r,0,Math.PI*2)
+      gCtx.fillStyle=grd; gCtx.fill()
+
+      // Atmosphere
+      const atm = gCtx.createRadialGradient(cx,cy,r*.95,cx,cy,r*1.12)
+      atm.addColorStop(0,'rgba(100,181,246,.25)')
+      atm.addColorStop(1,'rgba(100,181,246,0)')
+      gCtx.beginPath(); gCtx.arc(cx,cy,r*1.12,0,Math.PI*2)
+      gCtx.fillStyle=atm; gCtx.fill()
+
+      // Grid lines (lat/lng)
+      gCtx.strokeStyle='rgba(255,255,255,.06)'; gCtx.lineWidth=1
+      for(let lat=-60;lat<=60;lat+=30){
+        const y=cy - Math.cos(lat*Math.PI/180)*r
+        const wr=Math.sin((90-Math.abs(lat))*Math.PI/180)*r
+        gCtx.beginPath(); gCtx.ellipse(cx,y,wr,wr*.1,0,0,Math.PI*2); gCtx.stroke()
+      }
+      for(let lng=0;lng<360;lng+=30){
+        gCtx.beginPath()
+        for(let lat=-90;lat<=90;lat+=5){
+          const pos=latLngToXY(lat,lng,cx,cy,r,globeAngle)
+          if(!pos) continue
+          lat===-90?gCtx.moveTo(pos.x,pos.y):gCtx.lineTo(pos.x,pos.y)
+        }
+        gCtx.stroke()
+      }
+
+      // India outline (simplified)
+      gCtx.strokeStyle='rgba(255,215,0,.2)'; gCtx.lineWidth=1.5
+      const indiaPoints=[[8,77],[12,80],[16,82],[20,87],[25,88],[23,90],[28,97],[30,78],[32,74],[28,68],[23,68],[18,72],[12,76],[8,77]]
+      gCtx.beginPath()
+      indiaPoints.forEach(([lat,lng],i)=>{
+        const pos=latLngToXY(lat,lng,cx,cy,r,globeAngle)
+        if(!pos)return
+        i===0?gCtx.moveTo(pos.x,pos.y):gCtx.lineTo(pos.x,pos.y)
+      })
+      gCtx.stroke()
+
+      // Pins
+      GLOBE_PINS.forEach(pin => {
+        const pos = latLngToXY(pin.lat, pin.lng, cx, cy, r, globeAngle)
+        if (!pos) return
+        const pulse = 1 + Math.sin(ts*.002)*.15
+
+        // Glow
+        gCtx.beginPath(); gCtx.arc(pos.x,pos.y,10*pulse,0,Math.PI*2)
+        gCtx.fillStyle=pin.color+'44'; gCtx.fill()
+
+        // Pin
+        gCtx.beginPath(); gCtx.arc(pos.x,pos.y,6,0,Math.PI*2)
+        gCtx.fillStyle=pin.color; gCtx.fill()
+        gCtx.strokeStyle='white'; gCtx.lineWidth=1.5; gCtx.stroke()
+
+        // Emoji
+        gCtx.font=`${10*pos.z3}px serif`
+        gCtx.textAlign='center'; gCtx.textBaseline='middle'
+        gCtx.fillText(pin.emoji, pos.x, pos.y)
+      })
+
+      requestAnimationFrame(ts2=>drawGlobe(ts2))
+    }
+    requestAnimationFrame(drawGlobe)
+
+    /* ── Fireworks ───────────────────────────────────────── */
+    const fwC   = document.getElementById('fwCanvas')
+    const fwCtx = fwC.getContext('2d')
+    fwC.width=window.innerWidth; fwC.height=window.innerHeight
+    let fwPts=[], fwActive=false
+
+    function triggerFW(){
+      fwActive=true
+      for(let i=0;i<5;i++) setTimeout(()=>{
+        const cx=Math.random()*fwC.width, cy=Math.random()*fwC.height*.5+50
+        const colors=['#FF6B35','#FFD700','#4CAF50','#E91E63','#2196F3','#FF3D00']
+        for(let j=0;j<55;j++){
+          const a=(j/55)*Math.PI*2, sp=Math.random()*5+2
+          fwPts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:80,age:0,color:colors[j%colors.length],r:Math.random()*3+1})
+        }
+        if(!fwActive||fwPts.length===55) animFW()
+      },i*200)
+    }
+
+    function animFW(){
+      fwCtx.clearRect(0,0,fwC.width,fwC.height)
+      fwPts=fwPts.filter(p=>p.age<p.life)
+      fwPts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.age++;fwCtx.globalAlpha=(1-p.age/p.life)*.9;fwCtx.beginPath();fwCtx.arc(p.x,p.y,p.r,0,Math.PI*2);fwCtx.fillStyle=p.color;fwCtx.fill()})
+      fwCtx.globalAlpha=1
+      if(fwPts.length) requestAnimationFrame(animFW)
+      else fwActive=false
+    }
+
+    // Close modal on backdrop click
+    document.getElementById('festModal').addEventListener('click', function(e){
+      if(e.target===this) closeFestModal()
+    })
+
+    document.addEventListener('DOMContentLoaded', () => {
+      buildNav('festivals')
+      loadFestivals()
+    })
+  </script>
+</body>
+</html>

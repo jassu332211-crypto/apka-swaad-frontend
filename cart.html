@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Cart & Checkout — अपका स्वाद</title>
+  <link rel="stylesheet" href="shared.css"/>
+  <style>
+    .cart-wrap { max-width:1100px; margin:0 auto; padding:40px 6% 80px; }
+    .cart-grid { display:grid; grid-template-columns:1fr 380px; gap:32px; align-items:start; }
+    @media(max-width:900px){ .cart-grid{grid-template-columns:1fr} }
+
+    /* ── Cart Items ─────────────────────────────────────── */
+    .cart-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
+    .cart-title { font-family:'Playfair Display',serif; font-size:2rem; font-weight:900; }
+    .clear-btn { font-size:.75rem; color:var(--muted); background:none; border:none; cursor:pointer; font-family:'Poppins',sans-serif; }
+    .clear-btn:hover { color:#EF9A9A; }
+
+    .cart-item {
+      display:grid; grid-template-columns:64px 1fr auto; gap:16px; align-items:center;
+      padding:20px; background:var(--card); border:1px solid var(--border); border-radius:16px;
+      margin-bottom:12px; transition:border-color .2s;
+    }
+    .cart-item:hover { border-color:rgba(255,107,53,.3); }
+    .cart-emoji { font-size:2.5rem; text-align:center; }
+    .item-name { font-weight:700; font-size:.95rem; margin-bottom:4px; }
+    .item-free { font-size:.7rem; color:#81C784; font-weight:600; }
+    .item-price { font-size:.9rem; color:var(--gold); font-weight:700; margin-top:4px; }
+    .item-right { display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+    .item-total { font-size:1.1rem; font-weight:800; }
+    .item-qty { display:flex; align-items:center; gap:0; }
+    .iq-btn {
+      width:30px; height:30px; border-radius:50%; border:1px solid var(--border);
+      background:var(--card); color:var(--cream); font-size:1.1rem; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; transition:all .2s;
+    }
+    .iq-btn:hover { background:var(--saffron); border-color:var(--saffron); }
+    .iq-num { width:32px; text-align:center; font-weight:700; font-size:.9rem; }
+    .remove-btn { font-size:.7rem; color:var(--muted); background:none; border:none; cursor:pointer; font-family:'Poppins',sans-serif; }
+    .remove-btn:hover { color:#EF9A9A; }
+
+    /* Empty cart */
+    .empty-cart { text-align:center; padding:80px 20px; }
+    .empty-cart p { font-size:4rem; margin-bottom:16px; }
+    .empty-cart h3 { font-family:'Playfair Display',serif; font-size:1.5rem; margin-bottom:8px; }
+    .empty-cart span { color:var(--muted); font-size:.88rem; display:block; margin-bottom:28px; }
+
+    /* Special instructions */
+    .special-wrap { margin-top:20px; }
+    .special-wrap label { display:block; font-size:.75rem; color:var(--muted); margin-bottom:8px; font-weight:600; text-transform:uppercase; letter-spacing:1px; }
+    .special-wrap textarea { width:100%; padding:12px 16px; background:var(--card); border:1px solid var(--border); border-radius:12px; color:var(--cream); font-family:'Poppins',sans-serif; font-size:.85rem; resize:vertical; outline:none; }
+    .special-wrap textarea:focus { border-color:var(--saffron); }
+
+    /* ── Order Summary ───────────────────────────────────── */
+    .summary-card {
+      background:var(--card); border:1px solid var(--border); border-radius:20px;
+      padding:28px; position:sticky; top:calc(var(--nav-h)+20px);
+    }
+    .summary-title { font-family:'Playfair Display',serif; font-size:1.3rem; font-weight:700; margin-bottom:20px; }
+
+    .summary-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid rgba(255,248,240,.06); font-size:.85rem; }
+    .summary-row:last-of-type { border-bottom:none; }
+    .summary-row.total { font-size:1.1rem; font-weight:800; color:var(--gold); border-top:1px solid rgba(255,107,53,.2); padding-top:16px; margin-top:4px; }
+    .summary-label { color:var(--muted); }
+    .summary-val { font-weight:600; }
+    .saving { color:#81C784; font-size:.72rem; font-weight:700; }
+    .free-delivery-msg { font-size:.72rem; color:#81C784; margin-top:4px; }
+
+    /* Loyalty points */
+    .loyalty-row {
+      display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+      padding:14px; background:rgba(106,27,154,.1); border:1px solid rgba(106,27,154,.25); border-radius:12px; margin:16px 0;
+    }
+    .loyalty-left { font-size:.8rem; }
+    .loyalty-left strong { display:block; color:var(--gold); }
+    .loyalty-toggle { display:flex; align-items:center; gap:6px; }
+    .toggle-switch { width:40px; height:22px; border-radius:11px; background:var(--border); position:relative; cursor:pointer; transition:background .2s; }
+    .toggle-switch.on { background:linear-gradient(135deg,var(--saffron),#FF3D00); }
+    .toggle-knob { position:absolute; width:18px; height:18px; border-radius:50%; background:white; top:2px; left:2px; transition:left .2s; }
+    .toggle-switch.on .toggle-knob { left:20px; }
+
+    /* Coupon */
+    .coupon-row { display:flex; gap:8px; margin:16px 0; }
+    .coupon-row input { flex:1; padding:10px 14px; background:var(--card); border:1px solid var(--border); border-radius:10px; color:var(--cream); font-family:'Poppins',sans-serif; font-size:.85rem; outline:none; }
+    .coupon-row input:focus { border-color:var(--saffron); }
+    .coupon-btn { padding:10px 18px; background:var(--saffron); border:none; border-radius:10px; color:white; font-weight:700; font-size:.8rem; cursor:pointer; font-family:'Poppins',sans-serif; white-space:nowrap; }
+
+    /* Payment methods */
+    .pay-methods { display:flex; flex-direction:column; gap:10px; margin:16px 0; }
+    .pay-method {
+      display:flex; align-items:center; gap:12px; padding:14px 16px;
+      background:var(--card); border:1px solid var(--border); border-radius:12px;
+      cursor:pointer; transition:all .2s;
+    }
+    .pay-method:hover,.pay-method.selected { border-color:var(--saffron); background:rgba(255,107,53,.06); }
+    .pay-icon { font-size:1.3rem; }
+    .pay-label { font-size:.85rem; font-weight:600; flex:1; }
+    .pay-radio { width:18px; height:18px; border-radius:50%; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; transition:all .2s; }
+    .pay-method.selected .pay-radio { border-color:var(--saffron); background:var(--saffron); }
+    .pay-method.selected .pay-radio::after { content:''; width:8px; height:8px; border-radius:50%; background:white; display:block; }
+
+    /* Address */
+    .address-section { margin-bottom:20px; }
+    .address-section h4 { font-size:.78rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:12px; }
+    .addr-card {
+      padding:14px; background:var(--card); border:1px solid var(--border); border-radius:12px;
+      cursor:pointer; transition:all .2s; margin-bottom:8px;
+    }
+    .addr-card:hover,.addr-card.selected { border-color:var(--saffron); }
+    .addr-label-badge { display:inline-block; padding:2px 8px; background:rgba(255,107,53,.15); border-radius:6px; font-size:.65rem; font-weight:700; color:var(--saffron); margin-bottom:6px; }
+    .addr-text { font-size:.82rem; color:rgba(255,248,240,.7); line-height:1.6; }
+    .add-addr-btn { font-size:.78rem; color:var(--saffron); background:none; border:1px dashed rgba(255,107,53,.3); border-radius:10px; padding:10px; width:100%; cursor:pointer; font-family:'Poppins',sans-serif; }
+
+    /* Checkout btn */
+    .checkout-btn {
+      width:100%; padding:16px; margin-top:8px;
+      background:linear-gradient(135deg,var(--saffron),#FF3D00);
+      border:none; border-radius:14px; color:white;
+      font-size:1rem; font-weight:700; cursor:pointer;
+      font-family:'Poppins',sans-serif; transition:transform .2s, box-shadow .2s;
+    }
+    .checkout-btn:hover { transform:translateY(-2px); box-shadow:0 10px 30px rgba(255,107,53,.45); }
+    .checkout-btn:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+    .secure-note { text-align:center; font-size:.7rem; color:var(--muted); margin-top:10px; }
+
+    /* Confirm overlay */
+    .order-overlay {
+      position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:5000;
+      display:none; align-items:center; justify-content:center;
+      backdrop-filter:blur(12px);
+    }
+    .order-overlay.show { display:flex; }
+    .order-card {
+      background:rgba(26,10,0,.95); border:1px solid rgba(255,107,53,.3); border-radius:24px;
+      padding:48px 40px; text-align:center; max-width:420px; width:90%;
+      animation:popIn .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes popIn { from{opacity:0;transform:scale(.85)} to{opacity:1;transform:none} }
+    .order-success-icon { font-size:4rem; margin-bottom:16px; animation:bounce 1s infinite alternate; }
+    @keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-12px)} }
+    .order-num { font-family:'Playfair Display',serif; font-size:1.6rem; font-weight:900; margin-bottom:8px; }
+    .order-eta { font-size:3.5rem; font-weight:900; color:var(--saffron); margin:12px 0; }
+    .order-msg { color:var(--muted); font-size:.88rem; line-height:1.7; margin-bottom:28px; }
+    .fireworks-canvas { position:fixed; inset:0; pointer-events:none; z-index:6000; }
+  </style>
+</head>
+<body class="page-wrap">
+
+  <!-- Fireworks canvas -->
+  <canvas class="fireworks-canvas" id="fwCanvas"></canvas>
+
+  <!-- Order Success Overlay -->
+  <div class="order-overlay" id="orderOverlay">
+    <div class="order-card">
+      <div class="order-success-icon">🎉</div>
+      <div class="order-num" id="overlayOrderNum">Order Placed!</div>
+      <div style="color:var(--muted);font-size:.85rem;margin-bottom:8px">Estimated Delivery</div>
+      <div class="order-eta">5 min</div>
+      <p class="order-msg">Your food is being prepared with love. Track your order live on our 3D map!</p>
+      <button class="btn-primary" onclick="window.location.href='order-tracking.html?id='+window.lastOrderId" style="width:100%;margin-bottom:12px">Track Order Live 🛵</button>
+      <button class="btn-outline" onclick="window.location.href='foods.html'" style="width:100%">Order More Food</button>
+    </div>
+  </div>
+
+  <div class="cart-wrap">
+    <div class="cart-grid">
+      <!-- LEFT: Cart Items -->
+      <div>
+        <div class="cart-header">
+          <h1 class="cart-title">Your Cart 🛒</h1>
+          <button class="clear-btn" onclick="clearCart()">Clear all</button>
+        </div>
+        <div id="cartItems"></div>
+
+        <div class="special-wrap" id="specialWrap" style="display:none">
+          <label>Special Instructions (optional)</label>
+          <textarea id="specialInstructions" placeholder="Less spice, extra napkins, ring the bell..." rows="3"></textarea>
+        </div>
+      </div>
+
+      <!-- RIGHT: Summary -->
+      <div>
+        <div class="summary-card" id="summaryCard">
+          <div class="summary-title">Order Summary</div>
+
+          <!-- Address -->
+          <div class="address-section" id="addrSection">
+            <h4>Delivery Address</h4>
+            <div id="addrList"></div>
+            <button class="add-addr-btn" onclick="showAddAddr()">+ Add New Address</button>
+          </div>
+
+          <!-- Price rows -->
+          <div class="summary-row"><span class="summary-label">Subtotal</span><span class="summary-val" id="subTotal">₹0</span></div>
+          <div class="summary-row"><span class="summary-label">Delivery</span><span class="summary-val" id="deliveryCharge">₹20</span></div>
+          <div class="summary-row"><span class="summary-label">Taxes (5%)</span><span class="summary-val" id="taxAmt">₹0</span></div>
+          <div class="summary-row"><span class="summary-label saving" id="savingRow" style="display:none">🎁 Discount</span><span class="summary-val saving" id="discountAmt"></span></div>
+          <div class="summary-row total"><span>Total</span><span id="totalAmt">₹0</span></div>
+
+          <p class="free-delivery-msg" id="freeDelivMsg" style="display:none">🎉 You got FREE delivery!</p>
+
+          <!-- Loyalty -->
+          <div class="loyalty-row" id="loyaltyRow" style="display:none">
+            <div class="loyalty-left">
+              <strong>💎 Use Loyalty Points</strong>
+              <span id="loyaltyPointsInfo">0 points available</span>
+            </div>
+            <div class="loyalty-toggle">
+              <div class="toggle-switch" id="loyaltyToggle" onclick="toggleLoyalty()"><div class="toggle-knob"></div></div>
+            </div>
+          </div>
+
+          <!-- Coupon -->
+          <div class="coupon-row">
+            <input type="text" id="couponInput" placeholder="Enter coupon code" />
+            <button class="coupon-btn" onclick="applyCoupon()">Apply</button>
+          </div>
+
+          <!-- Payment Methods -->
+          <h4 style="font-size:.75rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Payment Method</h4>
+          <div class="pay-methods">
+            <div class="pay-method selected" onclick="selectPay('razorpay',this)">
+              <span class="pay-icon">💳</span>
+              <span class="pay-label">Card / UPI / Net Banking</span>
+              <div class="pay-radio"></div>
+            </div>
+            <div class="pay-method" onclick="selectPay('upi',this)">
+              <span class="pay-icon">📱</span>
+              <span class="pay-label">UPI Direct (GPay / PhonePe)</span>
+              <div class="pay-radio"></div>
+            </div>
+            <div class="pay-method" onclick="selectPay('cash',this)">
+              <span class="pay-icon">💵</span>
+              <span class="pay-label">Cash on Delivery</span>
+              <div class="pay-radio"></div>
+            </div>
+          </div>
+
+          <button class="checkout-btn" id="checkoutBtn" onclick="placeOrder()">
+            Place Order → <span id="checkoutTotal">₹0</span>
+          </button>
+          <p class="secure-note">🔒 Secured by Razorpay · 256-bit SSL</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    const EMOJI_MAP = {'Dum Biryani':'🍚','Seekh Kebab':'🍖','Sheer Khurma':'🥛','Modak':'🍮','Puran Poli':'🫓','Kaju Katli':'🍬','Dal Makhani':'🫘','Karah Prasad':'🍯','Goan Pork Vindaloo':'🥗','Bebinca':'🍰','Jain Thali':'🍛','Khichdi Prasad':'🍲'}
+    let payMethod = 'razorpay'
+    let useLoyalty = false
+    let selectedAddr = 0
+    let loyaltyPoints = 0
+    let couponDiscount = 0
+
+    function renderCart() {
+      const items = Cart.items
+      const container = document.getElementById('cartItems')
+
+      if (!items.length) {
+        container.innerHTML = `
+          <div class="empty-cart">
+            <p>🛒</p>
+            <h3>Your cart is empty</h3>
+            <span>Add some delicious festival food!</span>
+            <a href="foods.html" class="btn-primary">Browse Menu</a>
+          </div>`
+        document.getElementById('specialWrap').style.display = 'none'
+        document.getElementById('summaryCard').style.opacity = '.5'
+        document.getElementById('checkoutBtn').disabled = true
+        return
+      }
+
+      document.getElementById('specialWrap').style.display = 'block'
+      document.getElementById('summaryCard').style.opacity = '1'
+      document.getElementById('checkoutBtn').disabled = false
+
+      container.innerHTML = items.map(item => `
+        <div class="cart-item">
+          <div class="cart-emoji">${EMOJI_MAP[item.name]||'🍽️'}</div>
+          <div>
+            <div class="item-name">${item.name}</div>
+            ${item.freeItems?.length ? `<div class="item-free">+ ${item.freeItems[0]?.name} FREE</div>` : ''}
+            <div class="item-price">${fmt(item.price)} each</div>
+          </div>
+          <div class="item-right">
+            <div class="item-total">${fmt(item.price * item.quantity)}</div>
+            <div class="item-qty">
+              <button class="iq-btn" onclick="changeQty('${item.foodId}',-1)">−</button>
+              <span class="iq-num">${item.quantity}</span>
+              <button class="iq-btn" onclick="changeQty('${item.foodId}',1)">+</button>
+            </div>
+            <button class="remove-btn" onclick="removeItem('${item.foodId}')">Remove</button>
+          </div>
+        </div>`).join('')
+
+      updateSummary()
+    }
+
+    function updateSummary() {
+      const subtotal = Cart.total
+      const delivery = subtotal >= 299 ? 0 : 20
+      const tax      = Math.round(subtotal * 0.05)
+      const loyalty  = useLoyalty ? Math.min(loyaltyPoints, Math.floor(subtotal*0.5)) : 0
+      const total    = subtotal + delivery + tax - loyalty - couponDiscount
+
+      document.getElementById('subTotal').textContent       = fmt(subtotal)
+      document.getElementById('deliveryCharge').textContent = delivery === 0 ? '🎉 FREE' : fmt(delivery)
+      document.getElementById('taxAmt').textContent         = fmt(tax)
+      document.getElementById('totalAmt').textContent       = fmt(Math.max(0,total))
+      document.getElementById('checkoutTotal').textContent  = fmt(Math.max(0,total))
+      document.getElementById('freeDelivMsg').style.display = delivery===0 ? 'block' : 'none'
+
+      if (couponDiscount || loyalty) {
+        document.getElementById('savingRow').style.display  = ''
+        document.getElementById('discountAmt').textContent  = '-' + fmt(loyalty + couponDiscount)
+      } else {
+        document.getElementById('savingRow').style.display  = 'none'
+      }
+    }
+
+    function changeQty(id, delta) {
+      const item = Cart.items.find(i=>i.foodId===id)
+      Cart.update(id, (item?.quantity||0)+delta)
+      renderCart()
+    }
+
+    function removeItem(id) { Cart.remove(id); renderCart() }
+    function clearCart()    { Cart.clear(); renderCart() }
+
+    function selectPay(method, el) {
+      payMethod = method
+      document.querySelectorAll('.pay-method').forEach(m=>m.classList.remove('selected'))
+      el.classList.add('selected')
+    }
+
+    function toggleLoyalty() {
+      useLoyalty = !useLoyalty
+      document.getElementById('loyaltyToggle').classList.toggle('on', useLoyalty)
+      updateSummary()
+    }
+
+    function applyCoupon() {
+      const code = document.getElementById('couponInput').value.trim().toUpperCase()
+      const coupons = { 'FIRST50':50, 'EID100':100, 'DIWALI150':150, 'SAVE20':20 }
+      if (coupons[code]) {
+        couponDiscount = coupons[code]
+        Toast.show(`✅ Coupon applied! You save ${fmt(couponDiscount)}`)
+        updateSummary()
+      } else {
+        Toast.show('❌ Invalid coupon code')
+        couponDiscount = 0
+      }
+    }
+
+    function showAddAddr() {
+      const addr = prompt('Enter your full delivery address:')
+      if (!addr) return
+      Toast.show('Address added! (In real app, saved to your profile)')
+    }
+
+    function loadAddresses() {
+      const user = Auth.user
+      const list = document.getElementById('addrList')
+      if (!user) {
+        list.innerHTML = `<div class="addr-card selected">
+          <div class="addr-label-badge">📍 Default</div>
+          <p class="addr-text">Login to use saved addresses</p>
+        </div>`
+        return
+      }
+      // Demo address
+      const addrs = user.addresses?.length ? user.addresses : [
+        { label:'Home', fullAddress:'123, Main Road, Andheri West, Mumbai - 400058', isDefault:true }
+      ]
+      list.innerHTML = addrs.map((a,i) => `
+        <div class="addr-card ${i===selectedAddr?'selected':''}" onclick="selectAddr(${i},this)">
+          <div class="addr-label-badge">${a.label||'Home'}</div>
+          <p class="addr-text">${a.fullAddress}</p>
+        </div>`).join('')
+    }
+
+    function selectAddr(i,el) {
+      selectedAddr = i
+      document.querySelectorAll('.addr-card').forEach(c=>c.classList.remove('selected'))
+      el.classList.add('selected')
+    }
+
+    async function placeOrder() {
+      if (!Cart.items.length) { Toast.show('Cart is empty!'); return }
+
+      const btn = document.getElementById('checkoutBtn')
+      btn.textContent = '⏳ Placing Order...'; btn.disabled = true
+
+      const items = Cart.items
+      const subtotal = Cart.total
+      const delivery = subtotal >= 299 ? 0 : 20
+      const tax      = Math.round(subtotal * 0.05)
+      const loyalty  = useLoyalty ? Math.min(loyaltyPoints, Math.floor(subtotal*0.5)) : 0
+      const total    = subtotal + delivery + tax - loyalty - couponDiscount
+
+      const address = {
+        fullAddress: 'Demo Address, Mumbai - 400001',
+        landmark: '',
+        latitude: 19.0760,
+        longitude: 72.8777
+      }
+
+      try {
+        let orderNumber = 'AS-DEMO-' + Date.now().toString().slice(-6)
+
+        if (Auth.isLoggedIn) {
+          // Real API call
+          const orderRes = await api.post('/api/orders', {
+            items: items.map(i=>({ foodId:i.foodId, quantity:i.quantity })),
+            address,
+            paymentMethod: payMethod,
+            loyaltyPointsToUse: loyalty
+          })
+          const orderId = orderRes.data.order.id
+          orderNumber   = orderRes.data.order.orderNumber
+          window.lastOrderId = orderId
+
+          if (payMethod === 'razorpay') {
+            // Razorpay checkout
+            const payRes = await api.post('/api/payment/create-order', { orderId })
+            await openRazorpay(payRes.data, orderId)
+            return
+          } else {
+            await api.post('/api/payment/confirm-cod', { orderId })
+          }
+        } else {
+          // Demo mode
+          window.lastOrderId = 'demo-' + Date.now()
+          await new Promise(r=>setTimeout(r,1200))
+        }
+
+        // Success!
+        Cart.clear()
+        document.getElementById('overlayOrderNum').textContent = `Order #${orderNumber}`
+        document.getElementById('orderOverlay').classList.add('show')
+        triggerFireworks()
+
+      } catch(e) {
+        Toast.show('❌ ' + e.message)
+        btn.textContent = `Place Order → ${fmt(Math.max(0,total))}`;
+        btn.disabled = false
+      }
+    }
+
+    function openRazorpay(data, orderId) {
+      return new Promise((resolve,reject) => {
+        const options = {
+          key:         data.key,
+          amount:      data.amount,
+          currency:    data.currency,
+          name:        'Apka Swaad',
+          description: 'Festival Food Order',
+          order_id:    data.rzpOrderId,
+          handler: async (response) => {
+            try {
+              await api.post('/api/payment/verify', {
+                razorpay_order_id:   response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature:  response.razorpay_signature
+              })
+              Cart.clear()
+              document.getElementById('overlayOrderNum').textContent = `Order #${data.orderNumber}`
+              document.getElementById('orderOverlay').classList.add('show')
+              triggerFireworks()
+              resolve()
+            } catch(e) { reject(e) }
+          },
+          prefill:  { name: Auth.user?.name, email: Auth.user?.email },
+          theme:    { color: '#FF6B35' }
+        }
+        const rzp = new window.Razorpay(options)
+        rzp.open()
+      })
+    }
+
+    /* ── Fireworks ───────────────────────────────────────── */
+    const fwCanvas = document.getElementById('fwCanvas')
+    const fwCtx    = fwCanvas.getContext('2d')
+    fwCanvas.width = window.innerWidth; fwCanvas.height = window.innerHeight
+    let fparticles = []
+
+    function triggerFireworks() {
+      for(let i=0;i<6;i++) setTimeout(()=>{
+        const cx = Math.random()*fwCanvas.width, cy = Math.random()*fwCanvas.height*.5+50
+        const colors = ['#FF6B35','#FFD700','#FF3D00','#4CAF50','#E91E63','#2196F3']
+        for(let j=0;j<50;j++){
+          const a=(j/50)*Math.PI*2, sp=Math.random()*4+2
+          fparticles.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:70,age:0,color:colors[j%colors.length],r:Math.random()*3+1})
+        }
+      }, i*180)
+      animFW()
+    }
+
+    function animFW(){
+      fwCtx.clearRect(0,0,fwCanvas.width,fwCanvas.height)
+      fparticles=fparticles.filter(p=>p.age<p.life)
+      fparticles.forEach(p=>{
+        p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.age++
+        fwCtx.globalAlpha=(1-p.age/p.life)*.9
+        fwCtx.beginPath();fwCtx.arc(p.x,p.y,p.r,0,Math.PI*2)
+        fwCtx.fillStyle=p.color;fwCtx.fill()
+      })
+      fwCtx.globalAlpha=1
+      if(fparticles.length) requestAnimationFrame(animFW)
+      else fwCtx.clearRect(0,0,fwCanvas.width,fwCanvas.height)
+    }
+
+    /* ── Load Loyalty Points ────────────────────────────── */
+    async function loadLoyalty() {
+      if (!Auth.isLoggedIn) return
+      try {
+        const res = await api.get('/api/loyalty/dashboard')
+        loyaltyPoints = res.data.points
+        if (loyaltyPoints > 0) {
+          document.getElementById('loyaltyRow').style.display = 'flex'
+          document.getElementById('loyaltyPointsInfo').textContent = `${loyaltyPoints} pts = ${fmt(loyaltyPoints)} off (max 50%)`
+        }
+      } catch {}
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      buildNav('foods')
+      renderCart()
+      loadAddresses()
+      loadLoyalty()
+    })
+  </script>
+</body>
+</html>

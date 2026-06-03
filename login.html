@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Login — अपका स्वाद</title>
+  <link rel="stylesheet" href="shared.css"/>
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; }
+
+    /* Animated bg */
+    body::before {
+      content:''; position:fixed; inset:0; z-index:-1;
+      background:
+        radial-gradient(ellipse 70% 60% at 20% 30%, rgba(255,107,53,.12), transparent 60%),
+        radial-gradient(ellipse 60% 70% at 80% 70%, rgba(255,215,0,.08), transparent 60%),
+        var(--deep);
+      animation: bgPulse 6s ease-in-out infinite alternate;
+    }
+    @keyframes bgPulse { from{filter:brightness(1)} to{filter:brightness(1.15)} }
+
+    /* Floating food emojis bg */
+    .bg-emojis { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+    .bg-emoji {
+      position:absolute; font-size:2rem; opacity:.06;
+      animation: floatUp var(--dur,8s) var(--del,0s) linear infinite;
+    }
+    @keyframes floatUp {
+      from { transform:translateY(110vh) rotate(0deg); }
+      to   { transform:translateY(-10vh) rotate(360deg); }
+    }
+
+    .auth-wrap {
+      position:relative; z-index:1;
+      width:100%; max-width:440px; padding:24px;
+    }
+
+    .auth-logo {
+      font-family:'Noto Sans Devanagari',serif;
+      font-size:2rem; font-weight:900; text-align:center;
+      background:linear-gradient(135deg,var(--saffron),var(--gold));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      margin-bottom:8px; display:block;
+    }
+    .auth-tagline { text-align:center; color:var(--muted); font-size:.82rem; margin-bottom:36px; }
+
+    .auth-card {
+      background:rgba(255,248,240,.05);
+      border:1px solid rgba(255,107,53,.2);
+      border-radius:24px; padding:36px 32px;
+      backdrop-filter:blur(20px);
+    }
+
+    /* Tabs */
+    .auth-tabs { display:flex; gap:0; margin-bottom:32px; background:rgba(255,248,240,.04); border-radius:12px; padding:4px; }
+    .auth-tab {
+      flex:1; padding:10px; border:none; border-radius:10px; background:none;
+      color:var(--muted); font-size:.88rem; font-weight:600; cursor:pointer;
+      transition:all .2s; font-family:'Poppins',sans-serif;
+    }
+    .auth-tab.active { background:linear-gradient(135deg,var(--saffron),#FF3D00); color:white; }
+
+    /* Forms */
+    .auth-form { display:none; }
+    .auth-form.show { display:block; animation:fadeIn .3s ease; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+    .form-group { margin-bottom:20px; }
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+
+    .input-wrap { position:relative; }
+    .input-icon { position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:1rem; pointer-events:none; }
+    .input-wrap .as-input { padding-left:40px; }
+
+    .divider { display:flex; align-items:center; gap:12px; margin:24px 0; }
+    .divider::before,.divider::after { content:''; flex:1; height:1px; background:rgba(255,248,240,.08); }
+    .divider span { font-size:.72rem; color:var(--muted); white-space:nowrap; }
+
+    .social-login { display:flex; gap:12px; }
+    .social-btn-login {
+      flex:1; padding:12px; border-radius:12px; border:1px solid rgba(255,248,240,.1);
+      background:rgba(255,248,240,.04); color:var(--cream); font-size:.82rem;
+      font-weight:600; cursor:pointer; font-family:'Poppins',sans-serif;
+      transition:all .2s; display:flex; align-items:center; justify-content:center; gap:8px;
+    }
+    .social-btn-login:hover { background:rgba(255,248,240,.08); border-color:rgba(255,248,240,.2); }
+
+    .auth-submit {
+      width:100%; padding:15px; margin-top:8px;
+      background:linear-gradient(135deg,var(--saffron),#FF3D00);
+      border:none; border-radius:14px; color:white;
+      font-size:1rem; font-weight:700; cursor:pointer;
+      font-family:'Poppins',sans-serif; transition:transform .2s, box-shadow .2s;
+      position:relative; overflow:hidden;
+    }
+    .auth-submit:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(255,107,53,.45); }
+    .auth-submit:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+    .auth-submit .spinner { display:none; }
+    .auth-submit.loading .spinner { display:inline-block; animation:spin .7s linear infinite; }
+    .auth-submit.loading .btn-text { display:none; }
+    @keyframes spin { to{transform:rotate(360deg)} }
+
+    .err-msg { color:#EF9A9A; font-size:.78rem; margin-top:16px; text-align:center; min-height:20px; }
+
+    .forgot-link { float:right; font-size:.75rem; color:var(--saffron); text-decoration:none; }
+    .forgot-link:hover { text-decoration:underline; }
+
+    .terms { font-size:.72rem; color:var(--muted); text-align:center; margin-top:20px; line-height:1.7; }
+    .terms a { color:var(--saffron); }
+
+    .back-home { display:block; text-align:center; margin-top:20px; font-size:.78rem; color:var(--muted); text-decoration:none; }
+    .back-home:hover { color:var(--gold); }
+  </style>
+</head>
+<body>
+  <!-- Floating food bg -->
+  <div class="bg-emojis" id="bgEmojis"></div>
+
+  <div class="auth-wrap">
+    <a href="index.html" class="auth-logo">अपका स्वाद</a>
+    <p class="auth-tagline">हर त्योहार का खाना, आपके दरवाज़े तक 🍽️</p>
+
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Login</button>
+        <button class="auth-tab"        onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <div class="auth-form show" id="loginForm">
+        <div class="form-group">
+          <label class="as-label">Email or Phone</label>
+          <div class="input-wrap">
+            <span class="input-icon">📧</span>
+            <input class="as-input" id="loginId" type="text" placeholder="email@example.com or +91XXXXXXXXXX" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="as-label">
+            Password
+            <a href="#" class="forgot-link">Forgot?</a>
+          </label>
+          <div class="input-wrap">
+            <span class="input-icon">🔑</span>
+            <input class="as-input" id="loginPass" type="password" placeholder="Your password" />
+          </div>
+        </div>
+        <button class="auth-submit" id="loginBtn" onclick="doLogin()">
+          <span class="btn-text">Login →</span>
+          <span class="spinner">⏳</span>
+        </button>
+        <p class="err-msg" id="loginErr"></p>
+
+        <div class="divider"><span>or continue with</span></div>
+        <div class="social-login">
+          <button class="social-btn-login" onclick="Toast.show('Google login coming soon!')">🌐 Google</button>
+          <button class="social-btn-login" onclick="Toast.show('Phone OTP coming soon!')">📱 OTP</button>
+        </div>
+      </div>
+
+      <!-- Register Form -->
+      <div class="auth-form" id="registerForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="as-label">Full Name</label>
+            <div class="input-wrap">
+              <span class="input-icon">👤</span>
+              <input class="as-input" id="regName" type="text" placeholder="Rahul Sharma" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="as-label">Phone</label>
+            <div class="input-wrap">
+              <span class="input-icon">📱</span>
+              <input class="as-input" id="regPhone" type="text" placeholder="+919876543210" />
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="as-label">Email</label>
+          <div class="input-wrap">
+            <span class="input-icon">📧</span>
+            <input class="as-input" id="regEmail" type="email" placeholder="email@example.com" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="as-label">Password (min 6 chars)</label>
+          <div class="input-wrap">
+            <span class="input-icon">🔑</span>
+            <input class="as-input" id="regPass" type="password" placeholder="Create a strong password" />
+          </div>
+        </div>
+        <button class="auth-submit" id="regBtn" onclick="doRegister()">
+          <span class="btn-text">Create Account →</span>
+          <span class="spinner">⏳</span>
+        </button>
+        <p class="err-msg" id="regErr"></p>
+        <p class="terms">By registering you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a></p>
+      </div>
+    </div>
+    <a href="index.html" class="back-home">← Back to Home</a>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    // Floating emojis
+    const emojis = ['🍚','🫓','🍮','🍖','🍰','🥛','🫘','🍬','🍛','🍲','🥗','🍯']
+    const bg = document.getElementById('bgEmojis')
+    for (let i = 0; i < 16; i++) {
+      const e = document.createElement('div'); e.className='bg-emoji'
+      e.textContent = emojis[i % emojis.length]
+      e.style.cssText = `left:${Math.random()*100}%;--dur:${7+Math.random()*8}s;--del:-${Math.random()*10}s`
+      bg.appendChild(e)
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register')))
+      document.getElementById('loginForm').classList.toggle('show', tab==='login')
+      document.getElementById('registerForm').classList.toggle('show', tab==='register')
+    }
+
+    async function doLogin() {
+      const id   = document.getElementById('loginId').value.trim()
+      const pass = document.getElementById('loginPass').value
+      const btn  = document.getElementById('loginBtn')
+      const err  = document.getElementById('loginErr')
+      if (!id || !pass) { err.textContent='Please fill all fields'; return }
+      btn.classList.add('loading'); btn.disabled=true; err.textContent=''
+      try {
+        const isEmail = id.includes('@')
+        const data = await api.postNoAuth('/api/auth/login', {
+          [isEmail ? 'email' : 'phone']: id, password: pass
+        })
+        Auth.save(data.data)
+        Toast.show('Welcome back! 🎉')
+        setTimeout(() => window.location.href = (new URLSearchParams(location.search).get('redirect') || 'foods.html'), 800)
+      } catch(e) { err.textContent = e.message }
+      finally { btn.classList.remove('loading'); btn.disabled=false }
+    }
+
+    async function doRegister() {
+      const name  = document.getElementById('regName').value.trim()
+      const phone = document.getElementById('regPhone').value.trim()
+      const email = document.getElementById('regEmail').value.trim()
+      const pass  = document.getElementById('regPass').value
+      const btn   = document.getElementById('regBtn')
+      const err   = document.getElementById('regErr')
+      if (!name||!phone||!email||!pass) { err.textContent='Please fill all fields'; return }
+      if (pass.length < 6) { err.textContent='Password min 6 characters'; return }
+      btn.classList.add('loading'); btn.disabled=true; err.textContent=''
+      try {
+        const data = await api.postNoAuth('/api/auth/register', { name, phone, email, password: pass })
+        Auth.save(data.data)
+        Toast.show('Account created! Welcome 🎉')
+        setTimeout(() => window.location.href = 'foods.html', 800)
+      } catch(e) { err.textContent = e.message }
+      finally { btn.classList.remove('loading'); btn.disabled=false }
+    }
+
+    // Enter key
+    document.addEventListener('keydown', e => {
+      if (e.key==='Enter') {
+        if (document.getElementById('loginForm').classList.contains('show')) doLogin()
+        else doRegister()
+      }
+    })
+
+    // Redirect if already logged in
+    if (Auth.isLoggedIn) window.location.href = 'foods.html'
+  </script>
+</body>
+</html>

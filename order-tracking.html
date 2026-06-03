@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Track Order — अपका स्वाद</title>
+  <link rel="stylesheet" href="shared.css"/>
+  <style>
+    .track-wrap { max-width:1000px; margin:0 auto; padding:40px 6% 80px; }
+    .track-grid { display:grid; grid-template-columns:1fr 360px; gap:28px; align-items:start; }
+    @media(max-width:860px){ .track-grid{grid-template-columns:1fr} }
+
+    /* ── 3D Map ─────────────────────────────────────────── */
+    .map-wrap {
+      border-radius:24px; overflow:hidden;
+      border:1px solid var(--border); aspect-ratio:1.4/1;
+      position:relative; background:#0d1b2a;
+    }
+    #mapCanvas { width:100%; height:100%; display:block; }
+    .map-overlay-badge {
+      position:absolute; top:14px; left:14px;
+      background:rgba(0,0,0,.7); backdrop-filter:blur(12px);
+      border:1px solid var(--border); border-radius:12px;
+      padding:10px 16px; display:flex; align-items:center; gap:10px;
+    }
+    .live-dot { width:8px; height:8px; border-radius:50%; background:#4CAF50; animation:livePulse 1s infinite; }
+    @keyframes livePulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.4)} }
+    .live-text { font-size:.72rem; font-weight:700; color:#81C784; letter-spacing:1px; text-transform:uppercase; }
+
+    /* ── Status timeline ────────────────────────────────── */
+    .status-card {
+      background:var(--card); border:1px solid var(--border); border-radius:20px;
+      padding:24px; position:sticky; top:calc(var(--nav-h)+20px);
+    }
+
+    .eta-block { text-align:center; padding:20px 0; border-bottom:1px solid rgba(255,248,240,.06); margin-bottom:24px; }
+    .eta-label { font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:2px; margin-bottom:4px; }
+    .eta-num { font-family:'Playfair Display',serif; font-size:3.5rem; font-weight:900; color:var(--saffron); line-height:1; }
+    .eta-sub { font-size:.75rem; color:var(--muted); margin-top:6px; }
+
+    .order-num-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; font-size:.82rem; }
+    .order-num-label { color:var(--muted); }
+    .order-num-val { font-weight:700; color:var(--gold); }
+
+    /* Timeline */
+    .timeline { position:relative; }
+    .timeline::before {
+      content:''; position:absolute; left:18px; top:0; bottom:0; width:2px;
+      background:linear-gradient(180deg,var(--saffron),rgba(255,107,53,.15));
+    }
+    .tl-item { display:flex; gap:16px; align-items:flex-start; padding:0 0 28px 0; position:relative; }
+    .tl-dot {
+      width:36px; height:36px; border-radius:50%; flex-shrink:0;
+      display:flex; align-items:center; justify-content:center;
+      font-size:1rem; border:2px solid var(--border); background:var(--deep2);
+      position:relative; z-index:1; transition:all .4s;
+    }
+    .tl-item.done   .tl-dot { background:var(--saffron); border-color:var(--saffron); box-shadow:0 0 16px rgba(255,107,53,.5); }
+    .tl-item.active .tl-dot { background:rgba(255,107,53,.2); border-color:var(--saffron); animation:tlPulse 1.5s infinite; }
+    @keyframes tlPulse { 0%,100%{box-shadow:0 0 0 0 rgba(255,107,53,.5)} 50%{box-shadow:0 0 0 10px rgba(255,107,53,0)} }
+    .tl-info { padding-top:6px; }
+    .tl-title { font-size:.9rem; font-weight:700; margin-bottom:2px; }
+    .tl-desc  { font-size:.75rem; color:var(--muted); }
+    .tl-time  { font-size:.7rem; color:var(--saffron); font-weight:600; margin-top:4px; }
+
+    /* Delivery boy info */
+    .rider-card {
+      display:flex; gap:14px; align-items:center; padding:16px;
+      background:rgba(255,107,53,.06); border:1px solid rgba(255,107,53,.2); border-radius:14px;
+      margin-top:20px;
+    }
+    .rider-avatar { width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,var(--saffron),var(--gold)); display:flex; align-items:center; justify-content:center; font-size:1.4rem; flex-shrink:0; }
+    .rider-name  { font-weight:700; font-size:.9rem; margin-bottom:2px; }
+    .rider-phone { font-size:.75rem; color:var(--muted); }
+    .call-btn    { margin-left:auto; padding:8px 16px; background:rgba(76,175,80,.15); border:1px solid rgba(76,175,80,.3); border-radius:20px; color:#81C784; font-size:.75rem; font-weight:700; cursor:pointer; font-family:'Poppins',sans-serif; }
+
+    /* Order items */
+    .order-items-wrap { margin-top:20px; padding-top:20px; border-top:1px solid rgba(255,248,240,.06); }
+    .order-items-wrap h4 { font-size:.75rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:12px; }
+    .order-item-row { display:flex; justify-content:space-between; font-size:.82rem; padding:6px 0; }
+    .order-item-row span:first-child { color:rgba(255,248,240,.7); }
+    .order-item-row span:last-child  { font-weight:600; }
+    .order-total-row { display:flex; justify-content:space-between; font-size:.9rem; font-weight:800; padding:10px 0 0; border-top:1px solid rgba(255,248,240,.06); margin-top:6px; }
+  </style>
+</head>
+<body class="page-wrap">
+  <div class="track-wrap">
+    <a href="foods.html" style="display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:.82rem;margin-bottom:28px;text-decoration:none">← Continue Shopping</a>
+
+    <div class="track-grid">
+      <!-- Map -->
+      <div>
+        <span class="section-label">Live Tracking</span>
+        <h1 class="section-title" style="margin-bottom:20px">Your Order is <span>On the Way!</span></h1>
+        <div class="map-wrap">
+          <canvas id="mapCanvas"></canvas>
+          <div class="map-overlay-badge">
+            <div class="live-dot"></div>
+            <span class="live-text">Live</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div>
+        <div class="status-card">
+          <div class="eta-block">
+            <div class="eta-label">Arrives in</div>
+            <div class="eta-num" id="etaNum">5</div>
+            <div class="eta-sub">minutes · <span id="arrivalTime">--:--</span></div>
+          </div>
+
+          <div class="order-num-row">
+            <span class="order-num-label">Order Number</span>
+            <span class="order-num-val" id="orderNumDisplay">AS-XXXXXX</span>
+          </div>
+
+          <div class="timeline" id="timeline">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div class="rider-card">
+            <div class="rider-avatar">🛵</div>
+            <div>
+              <div class="rider-name" id="riderName">Rahul Kumar</div>
+              <div class="rider-phone">⭐ 4.8 · 1240 deliveries</div>
+            </div>
+            <button class="call-btn" onclick="Toast.show('Calling rider... 📞')">📞 Call</button>
+          </div>
+
+          <div class="order-items-wrap" id="orderItemsWrap"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    const STEPS = [
+      { icon:'✅', title:'Order Confirmed',   desc:'Your order has been accepted',        time: null },
+      { icon:'👨‍🍳',title:'Preparing Food',    desc:'Our chef is cooking your food',        time: null },
+      { icon:'📦', title:'Ready for Pickup',  desc:'Order packed & ready',                 time: null },
+      { icon:'🛵', title:'Out for Delivery',  desc:'Rahul Kumar is heading your way',      time: null },
+      { icon:'🏠', title:'Delivered!',         desc:'Enjoy your festival meal!',           time: null },
+    ]
+
+    /* Demo timeline progression */
+    let currentStep = 2 // 0-indexed, starts at "Preparing"
+    let etaSeconds  = 5 * 60 // 5 minutes
+
+    function renderTimeline() {
+      const el = document.getElementById('timeline')
+      el.innerHTML = STEPS.map((s,i) => `
+        <div class="tl-item ${i<currentStep?'done':i===currentStep?'active':''}">
+          <div class="tl-dot">${i<currentStep?'✓':s.icon}</div>
+          <div class="tl-info">
+            <div class="tl-title">${s.title}</div>
+            <div class="tl-desc">${s.desc}</div>
+            ${s.time ? `<div class="tl-time">${s.time}</div>` : ''}
+          </div>
+        </div>`).join('')
+    }
+
+    /* ETA countdown */
+    function startCountdown() {
+      const now = new Date()
+      now.setSeconds(now.getSeconds() + etaSeconds)
+      document.getElementById('arrivalTime').textContent = now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})
+
+      const timer = setInterval(() => {
+        etaSeconds = Math.max(0, etaSeconds-1)
+        const mins = Math.ceil(etaSeconds/60)
+        document.getElementById('etaNum').textContent = mins || '🎉'
+        if (etaSeconds <= 0) {
+          clearInterval(timer)
+          currentStep = 4
+          renderTimeline()
+          Toast.show('🎉 Order Delivered! Enjoy your meal!')
+        }
+        // Auto-advance steps
+        if (etaSeconds < 4*60 && currentStep < 3) { currentStep=3; renderTimeline(); STEPS[3].time='Now'; }
+        if (etaSeconds < 4.5*60 && currentStep < 2) { currentStep=2; renderTimeline(); }
+      }, 1000)
+    }
+
+    /* ── 3D Map Canvas ──────────────────────────────────── */
+    const canvas = document.getElementById('mapCanvas')
+    const ctx    = canvas.getContext('2d')
+
+    function resizeCanvas() {
+      canvas.width  = canvas.offsetWidth
+      canvas.height = canvas.offsetHeight
+    }
+    resizeCanvas()
+    window.addEventListener('resize', resizeCanvas)
+
+    // Road network
+    const ROADS = [
+      {x1:.1,y1:.5, x2:.9,y2:.5}, // Horizontal main
+      {x1:.5,y1:.1, x2:.5,y2:.9}, // Vertical main
+      {x1:.1,y1:.3, x2:.9,y2:.3},
+      {x1:.1,y1:.7, x2:.9,y2:.7},
+      {x1:.3,y1:.1, x2:.3,y2:.9},
+      {x1:.7,y1:.1, x2:.7,y2:.9},
+      {x1:.1,y1:.1, x2:.4,y2:.4},
+      {x1:.6,y1:.6, x2:.9,y2:.9},
+    ]
+
+    // Buildings (decorative blocks)
+    const BUILDINGS = [
+      {x:.12,y:.12,w:.15,h:.12},{x:.35,y:.12,w:.12,h:.15},
+      {x:.55,y:.12,w:.12,h:.1},{x:.75,y:.12,w:.12,h:.13},
+      {x:.12,y:.35,w:.1,h:.1},{x:.55,y:.35,w:.1,h:.1},
+      {x:.75,y:.35,w:.12,h:.1},{x:.12,y:.55,w:.12,h:.1},
+      {x:.35,y:.55,w:.1,h:.12},{x:.55,y:.55,w:.1,h:.1},
+      {x:.75,y:.55,w:.1,h:.1},{x:.12,y:.75,w:.12,h:.12},
+      {x:.35,y:.75,w:.15,h:.12},{x:.55,y:.75,w:.1,h:.12},
+      {x:.75,y:.75,w:.12,h:.12},
+    ]
+
+    // Rider path: from restaurant to home
+    const PATH_PTS = [
+      {x:.2,y:.2},{x:.3,y:.2},{x:.3,y:.5},{x:.5,y:.5},{x:.5,y:.7},{x:.7,y:.7},{x:.7,y:.8},{x:.8,y:.8}
+    ]
+    let riderT = 0 // 0→1 along path
+
+    function lerp(a,b,t){ return a+(b-a)*t }
+    function getRiderPos(t){
+      const total = PATH_PTS.length-1
+      const seg   = Math.min(Math.floor(t*total), total-1)
+      const st    = t*total - seg
+      const a=PATH_PTS[seg], b=PATH_PTS[seg+1]
+      return {x:lerp(a.x,b.x,st), y:lerp(a.y,b.y,st)}
+    }
+
+    function drawMap(ts) {
+      const W=canvas.width, H=canvas.height
+      ctx.clearRect(0,0,W,H)
+
+      // Background
+      ctx.fillStyle='#0d1b2a'; ctx.fillRect(0,0,W,H)
+
+      // Grid lines (subtle)
+      ctx.strokeStyle='rgba(255,255,255,.03)'; ctx.lineWidth=1
+      for(let i=0;i<10;i++){
+        ctx.beginPath();ctx.moveTo(i*.1*W,0);ctx.lineTo(i*.1*W,H);ctx.stroke()
+        ctx.beginPath();ctx.moveTo(0,i*.1*H);ctx.lineTo(W,i*.1*H);ctx.stroke()
+      }
+
+      // Buildings
+      BUILDINGS.forEach(b=>{
+        const bx=b.x*W, by=b.y*H, bw=b.w*W, bh=b.h*H
+        ctx.fillStyle='rgba(255,255,255,.04)'; ctx.fillRect(bx,by,bw,bh)
+        ctx.strokeStyle='rgba(255,255,255,.08)'; ctx.lineWidth=1; ctx.strokeRect(bx,by,bw,bh)
+        // Windows
+        for(let i=0;i<3;i++) for(let j=0;j<2;j++){
+          ctx.fillStyle=`rgba(255,215,0,${Math.random()>.5?.2:.05})`
+          ctx.fillRect(bx+6+i*(bw/3.5), by+6+j*(bh/2.5), bw*.15, bh*.2)
+        }
+      })
+
+      // Roads
+      ROADS.forEach(r=>{
+        ctx.beginPath(); ctx.moveTo(r.x1*W,r.y1*H); ctx.lineTo(r.x2*W,r.y2*H)
+        ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=14; ctx.stroke()
+        // Road center line
+        ctx.setLineDash([12,12]);ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=2;ctx.stroke()
+        ctx.setLineDash([])
+      })
+
+      // Path trail
+      const ppos = getRiderPos(riderT)
+      ctx.beginPath()
+      for(let i=0;i<PATH_PTS.length;i++){
+        const p=PATH_PTS[i]
+        i===0 ? ctx.moveTo(p.x*W,p.y*H) : ctx.lineTo(p.x*W,p.y*H)
+      }
+      ctx.strokeStyle='rgba(255,107,53,.4)'; ctx.lineWidth=3; ctx.setLineDash([8,6]); ctx.stroke()
+      ctx.setLineDash([])
+
+      // Restaurant pin (origin)
+      const rp=PATH_PTS[0]
+      const rx=rp.x*W, ry=rp.y*H
+      ctx.beginPath(); ctx.arc(rx,ry,14,0,Math.PI*2)
+      ctx.fillStyle='rgba(255,215,0,.2)'; ctx.fill()
+      ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fill()
+      ctx.font='18px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'
+      ctx.fillText('🍽️',rx,ry)
+
+      // Home pin (destination)
+      const hp=PATH_PTS[PATH_PTS.length-1]
+      const hx=hp.x*W, hy=hp.y*H
+      const hPulse = 1+Math.sin(ts*.003)*.08
+      ctx.beginPath(); ctx.arc(hx,hy,16*hPulse,0,Math.PI*2)
+      ctx.fillStyle='rgba(76,175,80,.15)'; ctx.fill()
+      ctx.beginPath(); ctx.arc(hx,hy,12,0,Math.PI*2)
+      ctx.fillStyle='rgba(76,175,80,.3)'; ctx.fill()
+      ctx.font='16px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'
+      ctx.fillText('🏠',hx,hy)
+
+      // Rider (animated)
+      riderT = Math.min(1, riderT + .0012)
+      const pos = getRiderPos(riderT)
+      const rx2=pos.x*W, ry2=pos.y*H
+
+      // Rider glow
+      const rGrd = ctx.createRadialGradient(rx2,ry2,0,rx2,ry2,30)
+      rGrd.addColorStop(0,'rgba(255,107,53,.35)'); rGrd.addColorStop(1,'rgba(255,107,53,0)')
+      ctx.beginPath(); ctx.arc(rx2,ry2,30,0,Math.PI*2)
+      ctx.fillStyle=rGrd; ctx.fill()
+
+      // Rider circle
+      ctx.beginPath(); ctx.arc(rx2,ry2,16,0,Math.PI*2)
+      ctx.fillStyle='rgba(255,107,53,.95)'; ctx.fill()
+      ctx.strokeStyle='white'; ctx.lineWidth=2; ctx.stroke()
+      ctx.font='18px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'
+      ctx.fillText('🛵',rx2,ry2)
+
+      // ETA bubble
+      const etaMin = Math.ceil(etaSeconds/60)||'✓'
+      ctx.fillStyle='rgba(0,0,0,.8)'; roundRect2(ctx,rx2-24,ry2-38,48,22,6)
+      ctx.fill()
+      ctx.font='bold 11px Poppins,sans-serif'; ctx.fillStyle='white'
+      ctx.textAlign='center'; ctx.textBaseline='middle'
+      ctx.fillText(`${etaMin} min`,rx2,ry2-27)
+
+      requestAnimationFrame(ts2=>drawMap(ts2))
+    }
+
+    function roundRect2(ctx,x,y,w,h,r){
+      ctx.beginPath()
+      ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r)
+      ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r)
+      ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r)
+      ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r); ctx.closePath()
+    }
+
+    /* ── Load Order Data ────────────────────────────────── */
+    async function loadOrder() {
+      const id = new URLSearchParams(location.search).get('id')
+      STEPS[0].time = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})
+
+      let order = null
+      if (id && Auth.isLoggedIn && !id.startsWith('demo')) {
+        try {
+          const res = await api.get(`/api/orders/${id}/track`)
+          order = res.data.order
+          document.getElementById('orderNumDisplay').textContent = order.orderNumber
+          // Map status to step
+          const statusMap = {pending:0,confirmed:1,preparing:1,ready:2,'on-way':3,delivered:4,cancelled:0}
+          currentStep = statusMap[order.deliveryStatus] ?? 1
+        } catch {}
+      }
+
+      // Demo order items
+      const demoItems = Cart.items.length ? Cart.items : [
+        {name:'Dum Biryani',quantity:1,price:180},{name:'Sheer Khurma',quantity:2,price:90}
+      ]
+      const itemsTotal = demoItems.reduce((s,i)=>s+i.price*i.quantity,0)
+      document.getElementById('orderItemsWrap').innerHTML = `
+        <h4>Order Items</h4>
+        ${demoItems.map(i=>`
+          <div class="order-item-row">
+            <span>${i.quantity}× ${i.name}</span>
+            <span>${fmt(i.price*i.quantity)}</span>
+          </div>`).join('')}
+        <div class="order-total-row"><span>Total</span><span>${fmt(itemsTotal+20)}</span></div>`
+
+      renderTimeline()
+      startCountdown()
+      requestAnimationFrame(drawMap)
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      buildNav()
+      loadOrder()
+    })
+  </script>
+</body>
+</html>

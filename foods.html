@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Menu — अपका स्वाद</title>
+  <link rel="stylesheet" href="shared.css"/>
+  <style>
+    /* ── Hero banner ───────────────────────────────────── */
+    .foods-hero {
+      padding: 60px 6% 40px;
+      background: linear-gradient(135deg, rgba(255,107,53,.08), rgba(255,215,0,.04));
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    .foods-hero h1 { font-family:'Playfair Display',serif; font-size:clamp(2rem,5vw,3.5rem); font-weight:900; }
+    .foods-hero p { color:var(--muted); margin-top:10px; font-size:.92rem; }
+
+    /* ── Search bar ────────────────────────────────────── */
+    .search-wrap {
+      max-width:520px; margin:28px auto 0;
+      position:relative;
+    }
+    .search-wrap input {
+      width:100%; padding:14px 50px 14px 20px;
+      background:rgba(255,248,240,.07); border:1px solid var(--border);
+      border-radius:50px; color:var(--cream); font-size:.9rem;
+      font-family:'Poppins',sans-serif; outline:none;
+      transition:border-color .2s;
+    }
+    .search-wrap input:focus { border-color:var(--saffron); }
+    .search-wrap input::placeholder { color:var(--muted); }
+    .search-icon { position:absolute; right:18px; top:50%; transform:translateY(-50%); font-size:1.1rem; pointer-events:none; }
+
+    /* ── Religion tabs ─────────────────────────────────── */
+    .religion-tabs {
+      padding: 24px 6% 0;
+      display:flex; gap:10px; overflow-x:auto; scrollbar-width:none;
+      -webkit-overflow-scrolling:touch;
+    }
+    .religion-tabs::-webkit-scrollbar { display:none; }
+
+    .rel-tab {
+      padding:9px 20px; border-radius:50px; flex-shrink:0;
+      background:var(--card); border:1px solid var(--border);
+      color:var(--muted); font-size:.8rem; font-weight:600; cursor:pointer;
+      transition:all .2s; font-family:'Poppins',sans-serif;
+      display:flex; align-items:center; gap:6px;
+    }
+    .rel-tab:hover { border-color:var(--saffron); color:var(--cream); }
+    .rel-tab.active { color:white; border-color:transparent; }
+
+    /* ── Filters row ───────────────────────────────────── */
+    .filters-row {
+      padding:16px 6%;
+      display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+    }
+    .filter-chip {
+      padding:7px 16px; border-radius:20px; font-size:.75rem; font-weight:600;
+      background:var(--card); border:1px solid var(--border);
+      color:var(--muted); cursor:pointer; transition:all .2s;
+      font-family:'Poppins',sans-serif;
+    }
+    .filter-chip:hover,.filter-chip.active { background:rgba(255,107,53,.15); border-color:var(--saffron); color:var(--saffron); }
+
+    .filter-count { margin-left:auto; font-size:.75rem; color:var(--muted); }
+
+    /* ── Food grid ─────────────────────────────────────── */
+    .foods-grid {
+      padding:24px 6% 60px;
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+      gap:24px;
+    }
+
+    /* ── Food card ─────────────────────────────────────── */
+    .food-card {
+      background:var(--card); border:1px solid var(--border);
+      border-radius:var(--radius); overflow:hidden; cursor:pointer;
+      transition:transform .3s, border-color .3s, box-shadow .3s;
+      position:relative;
+    }
+    .food-card:hover { transform:translateY(-8px); border-color:rgba(255,107,53,.4); box-shadow:0 20px 50px rgba(0,0,0,.35); }
+
+    .food-img-wrap {
+      height:180px; position:relative; overflow:hidden;
+      background:linear-gradient(135deg,rgba(255,107,53,.15),rgba(255,215,0,.1));
+      display:flex; align-items:center; justify-content:center;
+    }
+    .food-emoji-lg { font-size:5rem; filter:drop-shadow(0 8px 20px rgba(0,0,0,.4)); transition:transform .3s; }
+    .food-card:hover .food-emoji-lg { transform:scale(1.15) rotate(5deg); }
+
+    .food-religion-badge {
+      position:absolute; top:12px; left:12px;
+      padding:4px 10px; border-radius:20px; font-size:.65rem; font-weight:700;
+      letter-spacing:.5px; text-transform:uppercase; color:white;
+    }
+    .food-veg-dot {
+      position:absolute; top:12px; right:12px;
+      width:20px; height:20px; border-radius:4px; border:2px solid;
+      display:flex; align-items:center; justify-content:center; font-size:.6rem;
+    }
+    .food-veg-dot.veg   { border-color:#4CAF50; color:#4CAF50; background:rgba(76,175,80,.1); }
+    .food-veg-dot.nonveg{ border-color:#F44336; color:#F44336; background:rgba(244,67,54,.1); }
+
+    .food-body { padding:18px; }
+    .food-name { font-family:'Playfair Display',serif; font-size:1.1rem; font-weight:700; margin-bottom:4px; }
+    .food-desc { font-size:.78rem; color:var(--muted); line-height:1.6; margin-bottom:12px;
+      display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+
+    .food-meta { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+    .food-rating { font-size:.75rem; color:var(--gold); }
+    .food-orders { font-size:.72rem; color:var(--muted); }
+
+    .food-footer { display:flex; align-items:center; justify-content:space-between; }
+    .food-price { font-size:1.2rem; font-weight:800; color:var(--cream); }
+    .food-free  { font-size:.68rem; color:#81C784; font-weight:600; margin-top:2px; }
+
+    .add-btn {
+      width:38px; height:38px; border-radius:50%;
+      background:linear-gradient(135deg,var(--saffron),#FF3D00);
+      border:none; color:white; font-size:1.2rem; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      transition:transform .2s, box-shadow .2s;
+      flex-shrink:0;
+    }
+    .add-btn:hover { transform:scale(1.12); box-shadow:0 6px 18px rgba(255,107,53,.5); }
+
+    /* Qty control */
+    .qty-ctrl { display:flex; align-items:center; gap:0; }
+    .qty-btn {
+      width:32px; height:32px; border-radius:50%; border:1px solid var(--border);
+      background:var(--card); color:var(--cream); font-size:1.1rem; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; transition:all .2s;
+    }
+    .qty-btn:hover { background:var(--saffron); border-color:var(--saffron); }
+    .qty-num { width:32px; text-align:center; font-size:.9rem; font-weight:700; }
+
+    /* ── No results ────────────────────────────────────── */
+    .no-results { text-align:center; padding:80px 20px; grid-column:1/-1; }
+    .no-results p { font-size:3rem; margin-bottom:12px; }
+    .no-results h3 { font-family:'Playfair Display',serif; font-size:1.4rem; margin-bottom:8px; }
+    .no-results span { color:var(--muted); font-size:.85rem; }
+
+    /* ── Load more ─────────────────────────────────────── */
+    .load-more-wrap { text-align:center; padding:0 0 60px; }
+
+    /* ── Skeleton ──────────────────────────────────────── */
+    .food-card-skel .food-img-wrap { background:none; }
+    .skel-img  { width:100%; height:180px; }
+    .skel-line { height:14px; margin-bottom:10px; }
+    .skel-line.short { width:60%; }
+  </style>
+</head>
+<body class="page-wrap">
+  <script>
+    // Build nav before body renders
+    document.addEventListener('DOMContentLoaded', () => buildNav('foods'))
+  </script>
+
+  <!-- Hero -->
+  <div class="foods-hero">
+    <span class="section-label">200+ Festival Dishes</span>
+    <h1>Explore Our <span style="background:linear-gradient(135deg,var(--saffron),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Full Menu</span></h1>
+    <p>6 religions · 50+ festivals · delivered in 5 minutes</p>
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Search biryani, modak, kebab..." oninput="onSearch(this.value)"/>
+      <span class="search-icon">🔍</span>
+    </div>
+  </div>
+
+  <!-- Religion Tabs -->
+  <div class="religion-tabs" id="relTabs">
+    <button class="rel-tab active" data-rel="" onclick="setReligion('')">🌍 All</button>
+    <button class="rel-tab" data-rel="Muslim"    onclick="setReligion('Muslim')"    style="--rc:#2E7D32">🌙 Muslim</button>
+    <button class="rel-tab" data-rel="Hindu"     onclick="setReligion('Hindu')"     style="--rc:#FF6F00">🕉️ Hindu</button>
+    <button class="rel-tab" data-rel="Sikh"      onclick="setReligion('Sikh')"      style="--rc:#FF6200">☸️ Sikh</button>
+    <button class="rel-tab" data-rel="Christian" onclick="setReligion('Christian')" style="--rc:#1565C0">✝️ Christian</button>
+    <button class="rel-tab" data-rel="Jain"      onclick="setReligion('Jain')"      style="--rc:#43A047">🙏 Jain</button>
+    <button class="rel-tab" data-rel="Buddhist"  onclick="setReligion('Buddhist')"  style="--rc:#FFB300">☮️ Buddhist</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-row">
+    <button class="filter-chip active" data-sort="popularity" onclick="setSort('popularity',this)">🔥 Popular</button>
+    <button class="filter-chip"        data-sort="rating"     onclick="setSort('rating',this)">⭐ Top Rated</button>
+    <button class="filter-chip"        data-sort="price_asc"  onclick="setSort('price_asc',this)">💰 Price ↑</button>
+    <button class="filter-chip"        data-sort="price_desc" onclick="setSort('price_desc',this)">💰 Price ↓</button>
+    <button class="filter-chip"        data-veg="true"        onclick="toggleVeg(this)">🟢 Veg Only</button>
+    <span class="filter-count" id="filterCount"></span>
+  </div>
+
+  <!-- Grid -->
+  <div class="foods-grid" id="foodsGrid"></div>
+
+  <!-- Load More -->
+  <div class="load-more-wrap" id="loadMoreWrap" style="display:none">
+    <button class="btn-outline" onclick="loadMore()">Load More Dishes</button>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    let state = { religion:'', sort:'popularity', isVeg:null, search:'', page:1, total:0, loading:false }
+    const EMOJI_MAP = {
+      'Dum Biryani':'🍚','Seekh Kebab':'🍖','Sheer Khurma':'🥛',
+      'Modak':'🍮','Puran Poli':'🫓','Kaju Katli':'🍬',
+      'Dal Makhani':'🫘','Karah Prasad':'🍯',
+      'Goan Pork Vindaloo':'🥗','Bebinca':'🍰',
+      'Jain Thali':'🍛','Khichdi Prasad':'🍲'
+    }
+
+    // Inline demo data (used when API is unavailable)
+    const DEMO_FOODS = [
+      {_id:'1',name:'Dum Biryani',shortDescription:'Aromatic slow-cooked rice with tender meat',religion:'Muslim',isVeg:false,price:180,avgRating:4.8,totalOrders:2340,freeItems:[{name:'Raita',quantity:'1 bowl'}],spiceLevel:2},
+      {_id:'2',name:'Seekh Kebab',shortDescription:'Chargrilled minced meat skewers',religion:'Muslim',isVeg:false,price:160,avgRating:4.7,totalOrders:1870,freeItems:[{name:'Roti',quantity:'2 pieces'}],spiceLevel:2},
+      {_id:'3',name:'Sheer Khurma',shortDescription:'Festival vermicelli pudding with dry fruits',religion:'Muslim',isVeg:true,price:90,avgRating:4.9,totalOrders:1200,freeItems:[{name:'Dates',quantity:'4 pieces'}],spiceLevel:0},
+      {_id:'4',name:'Modak',shortDescription:"Ganesh's favourite steamed sweet dumpling",religion:'Hindu',isVeg:true,price:80,avgRating:4.9,totalOrders:3100,freeItems:[{name:'Extra Modak',quantity:'2 pieces'}],spiceLevel:0},
+      {_id:'5',name:'Puran Poli',shortDescription:'Sweet flatbread stuffed with lentil filling',religion:'Hindu',isVeg:true,price:100,avgRating:4.6,totalOrders:980,freeItems:[{name:'Ghee',quantity:'1 portion'}],spiceLevel:0},
+      {_id:'6',name:'Kaju Katli',shortDescription:'Premium cashew fudge — Diwali essential',religion:'Hindu',isVeg:true,price:200,avgRating:4.8,totalOrders:4200,freeItems:[{name:'Gift Box',quantity:'1'}],spiceLevel:0},
+      {_id:'7',name:'Dal Makhani',shortDescription:'Slow-cooked black lentils in buttery tomato gravy',religion:'Sikh',isVeg:true,price:110,avgRating:4.7,totalOrders:2800,freeItems:[{name:'Butter Naan',quantity:'2 pieces'}],spiceLevel:1},
+      {_id:'8',name:'Karah Prasad',shortDescription:'Sacred Gurudwara wheat halwa',religion:'Sikh',isVeg:true,price:60,avgRating:4.9,totalOrders:1600,freeItems:[{name:'Langar Dal',quantity:'1 bowl'}],spiceLevel:0},
+      {_id:'9',name:'Goan Pork Vindaloo',shortDescription:'Fiery Goan pork curry with vinegar',religion:'Christian',isVeg:false,price:220,avgRating:4.5,totalOrders:760,freeItems:[{name:'Steamed Rice',quantity:'1 plate'}],spiceLevel:3},
+      {_id:'10',name:'Bebinca',shortDescription:'Layered Goan coconut pudding cake',religion:'Christian',isVeg:false,price:140,avgRating:4.6,totalOrders:520,freeItems:[{name:'Coffee',quantity:'1 cup'}],spiceLevel:0},
+      {_id:'11',name:'Jain Thali',shortDescription:'Pure Jain meal — no onion, no garlic, no roots',religion:'Jain',isVeg:true,price:220,avgRating:4.7,totalOrders:890,freeItems:[{name:'Dessert',quantity:'1 portion'}],spiceLevel:1},
+      {_id:'12',name:'Khichdi Prasad',shortDescription:'Simple wholesome rice and lentil prasad',religion:'Buddhist',isVeg:true,price:95,avgRating:4.8,totalOrders:640,freeItems:[{name:'Papad',quantity:'2 pieces'}],spiceLevel:0},
+    ]
+
+    async function loadFoods(append=false) {
+      if (state.loading) return
+      state.loading = true
+      const grid = document.getElementById('foodsGrid')
+      if (!append) grid.innerHTML = renderSkeletons(6)
+
+      try {
+        let foods, total
+        try {
+          const params = new URLSearchParams({
+            page: state.page, limit: 12, sortBy: state.sort,
+            ...(state.religion && { religion: state.religion }),
+            ...(state.isVeg !== null && { isVeg: state.isVeg }),
+            ...(state.search && { search: state.search })
+          })
+          const res = await api.get('/api/foods?' + params)
+          foods = res.data; total = res.pagination.totalItems
+        } catch {
+          // Offline mode — use demo data
+          foods = DEMO_FOODS.filter(f =>
+            (!state.religion || f.religion === state.religion) &&
+            (state.isVeg === null || f.isVeg === state.isVeg) &&
+            (!state.search || f.name.toLowerCase().includes(state.search.toLowerCase()))
+          )
+          total = foods.length
+        }
+
+        state.total = total
+        document.getElementById('filterCount').textContent = `${total} dishes found`
+
+        if (!append) grid.innerHTML = ''
+        if (!foods.length && !append) {
+          grid.innerHTML = `<div class="no-results"><p>🍽️</p><h3>No dishes found</h3><span>Try a different filter or search</span></div>`
+        } else {
+          foods.forEach(f => grid.insertAdjacentHTML('beforeend', foodCardHTML(f)))
+        }
+
+        document.getElementById('loadMoreWrap').style.display =
+          (state.page * 12 < total) ? 'block' : 'none'
+      } finally { state.loading = false }
+    }
+
+    function foodCardHTML(f) {
+      const emoji = EMOJI_MAP[f.name] || '🍽️'
+      const rc    = RELIGION_COLOR[f.religion] || var_saffron
+      const inCart = Cart.items.find(i => i.foodId === f._id)
+      const qty   = inCart ? inCart.quantity : 0
+      return `
+        <div class="food-card" data-id="${f._id}" onclick="goToDetail('${f._id}')">
+          <div class="food-img-wrap">
+            <span class="food-emoji-lg">${emoji}</span>
+            <div class="food-religion-badge" style="background:${rc}88;border:1px solid ${rc}">${f.religion}</div>
+            <div class="food-veg-dot ${f.isVeg?'veg':'nonveg'}">${f.isVeg?'●':'●'}</div>
+          </div>
+          <div class="food-body">
+            <div class="food-name">${f.name}</div>
+            <div class="food-desc">${f.shortDescription}</div>
+            <div class="food-meta">
+              <span class="food-rating">${renderStars(f.avgRating||4.5)} ${(f.avgRating||4.5).toFixed(1)}</span>
+              <span class="food-orders">· ${(f.totalOrders||0).toLocaleString()} orders</span>
+              ${f.spiceLevel>0?`<span class="badge badge-spicy">${'🌶'.repeat(f.spiceLevel)}</span>`:''}
+            </div>
+            <div class="food-footer">
+              <div>
+                <div class="food-price">${fmt(f.price)}</div>
+                ${f.freeItems?.length?`<div class="food-free">+ ${f.freeItems[0].name} FREE</div>`:''}
+              </div>
+              <div onclick="event.stopPropagation()">
+                ${qty===0
+                  ? `<button class="add-btn" onclick="addToCart('${f._id}','${f.name}',${f.price})">+</button>`
+                  : `<div class="qty-ctrl">
+                      <button class="qty-btn" onclick="changeQty('${f._id}',-1)">−</button>
+                      <span class="qty-num">${qty}</span>
+                      <button class="qty-btn" onclick="changeQty('${f._id}',1)">+</button>
+                    </div>`
+                }
+              </div>
+            </div>
+          </div>
+        </div>`
+    }
+
+    function renderSkeletons(n) {
+      return Array.from({length:n}, () => `
+        <div class="food-card food-card-skel">
+          <div class="food-img-wrap"><div class="skeleton skel-img"></div></div>
+          <div class="food-body">
+            <div class="skeleton skel-line"></div>
+            <div class="skeleton skel-line short"></div>
+            <div class="skeleton skel-line" style="height:36px;margin-top:16px"></div>
+          </div>
+        </div>`).join('')
+    }
+
+    function addToCart(id, name, price) {
+      Cart.add({id, name, price, image:'', freeItems:[]})
+      document.getElementById('foodsGrid').querySelectorAll(`[data-id="${id}"]`).forEach(card => {
+        const footer = card.querySelector('.food-footer > div:last-child')
+        if (footer) footer.innerHTML = `<div class="qty-ctrl">
+          <button class="qty-btn" onclick="event.stopPropagation();changeQty('${id}',-1)">−</button>
+          <span class="qty-num">1</span>
+          <button class="qty-btn" onclick="event.stopPropagation();changeQty('${id}',1)">+</button>
+        </div>`
+      })
+    }
+
+    function changeQty(id, delta) {
+      const item = Cart.items.find(i => i.foodId === id)
+      const newQty = (item?.quantity||0) + delta
+      Cart.update(id, newQty)
+      const card = document.querySelector(`[data-id="${id}"]`)
+      if (!card) return
+      const footer = card.querySelector('.food-footer > div:last-child')
+      if (!footer) return
+      if (newQty<=0) footer.innerHTML = `<button class="add-btn" onclick="event.stopPropagation();addToCart('${id}','','0')">+</button>`
+      else footer.querySelector('.qty-num').textContent = newQty
+    }
+
+    function goToDetail(id) { window.location.href = `food-detail.html?id=${id}` }
+
+    function setReligion(rel) {
+      state.religion=rel; state.page=1
+      document.querySelectorAll('.rel-tab').forEach(t => {
+        const active = t.dataset.rel===rel
+        t.classList.toggle('active',active)
+        if (active && rel) t.style.background=RELIGION_COLOR[rel]+'99'
+        else t.style.background=''
+      })
+      loadFoods()
+    }
+
+    function setSort(s,btn) {
+      state.sort=s; state.page=1
+      document.querySelectorAll('.filter-chip[data-sort]').forEach(c=>c.classList.remove('active'))
+      btn.classList.add('active')
+      loadFoods()
+    }
+
+    function toggleVeg(btn) {
+      const wasActive = btn.classList.contains('active') && state.isVeg!==null
+      state.isVeg = wasActive ? null : true; state.page=1
+      btn.classList.toggle('active', !wasActive)
+      loadFoods()
+    }
+
+    let searchTimer
+    function onSearch(val) {
+      clearTimeout(searchTimer)
+      searchTimer = setTimeout(() => { state.search=val; state.page=1; loadFoods() }, 400)
+    }
+
+    function loadMore() { state.page++; loadFoods(true) }
+
+    // Pre-select religion from URL param
+    const urlRel = new URLSearchParams(location.search).get('religion')
+    if (urlRel) setReligion(urlRel)
+
+    document.addEventListener('DOMContentLoaded', () => {
+      buildNav('foods')
+      loadFoods()
+    })
+  </script>
+</body>
+</html>
